@@ -69,6 +69,7 @@ export interface ContactFormSection extends SectionBase {
 }
 
 export interface StatsCalloutSection extends SectionBase {
+  leadersHeading: string;
   title: string;
   body: string;
   ctaLabel: string;

@@ -71,6 +71,11 @@ export default async function Rules() {
         box-shadow: none;
         outline: none;
       }
+      .rules-page-content .accordion .accordion-button:focus-visible {
+        outline: 3px solid #231f20;
+        outline-offset: 2px;
+        box-shadow: none;
+      }
       .rules-section-heading {
         margin-bottom: 24px;
       }

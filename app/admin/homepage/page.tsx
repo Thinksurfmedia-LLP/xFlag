@@ -94,11 +94,14 @@ export default function HomepageAdminPage() {
   if (loading) return <div className="cms-page-loading">Loading…</div>;
   if (!data) return <div className="cms-alert cms-alert-error">Failed to load data.</div>;
 
-  // Immutable update of one news card; the array is copied, never mutated.
-  function updateNewsCard(index: number, patch: Partial<NewsCard>) {
-    if (!data) return;
-    const cards = data.newsSection.cards.map((card, i) => (i === index ? { ...card, ...patch } : card));
-    setData({ ...data, newsSection: { ...data.newsSection, cards } });
+  // Immutable update of one news card by id. Uses a functional state update so
+  // async callbacks (image uploads) patch the latest state, not a stale render.
+  function updateNewsCard(cardId: string, patch: Partial<NewsCard>) {
+    setData(prev => {
+      if (!prev) return prev;
+      const cards = prev.newsSection.cards.map(card => (card.id === cardId ? { ...card, ...patch } : card));
+      return { ...prev, newsSection: { ...prev.newsSection, cards } };
+    });
   }
 
 
@@ -329,19 +332,19 @@ export default function HomepageAdminPage() {
                     <ImageUpload
                       src={card.image}
                       status={uploadStatus[`news-${card.id}`]}
-                      onUpload={(f) => handleUpload(`news-${card.id}`, f, (path) => updateNewsCard(idx, { image: path }))}
+                      onUpload={(f) => handleUpload(`news-${card.id}`, f, (path) => updateNewsCard(card.id, { image: path }))}
                     />
                     <div className="cms-form-group mt-3">
                       <label>Title</label>
-                      <input type="text" className="cms-input" value={card.title} onChange={e => updateNewsCard(idx, { title: e.target.value })} />
+                      <input type="text" className="cms-input" value={card.title} onChange={e => updateNewsCard(card.id, { title: e.target.value })} />
                     </div>
                     <div className="cms-form-group">
                       <label>Text</label>
-                      <textarea className="cms-input" value={card.text} onChange={e => updateNewsCard(idx, { text: e.target.value })} />
+                      <textarea className="cms-input" value={card.text} onChange={e => updateNewsCard(card.id, { text: e.target.value })} />
                     </div>
                     <div className="cms-form-group">
                       <label>Link</label>
-                      <input type="text" className="cms-input" value={card.link} onChange={e => updateNewsCard(idx, { link: e.target.value })} />
+                      <input type="text" className="cms-input" value={card.link} onChange={e => updateNewsCard(card.id, { link: e.target.value })} />
                     </div>
                   </div>
                 </div>

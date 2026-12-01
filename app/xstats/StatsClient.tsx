@@ -165,7 +165,7 @@ export default function StatsClient({ initialLeagues, initialSeasonId, seasons, 
         </ul>
 
         <h3 className="design1">
-          <Link href={leaderboardHref}>seasons Statistical Leaders <span>view</span></Link>
+          <Link href={leaderboardHref}>{statsCallout.leadersHeading} <span>view</span></Link>
         </h3>
 
         {/* LEAGUES / LOCATIONS GRID */}

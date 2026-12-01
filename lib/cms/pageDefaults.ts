@@ -59,6 +59,7 @@ export const PAGE_DEFAULTS: PagesData = {
     intro: emptyIntro(),
     statsCallout: {
       enabled: true,
+      leadersHeading: 'seasons Statistical Leaders',
       title: 'Advanced Stats info',
       body: 'Join the advanced stats program comparing overall performances of players and teams.',
       ctaLabel: 'subscribe now',

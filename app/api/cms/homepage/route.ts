@@ -30,6 +30,9 @@ export async function PUT(request: NextRequest) {
   }
 
   const homepage = sanitizeHomepageData(body);
+  if (!homepage) {
+    return NextResponse.json({ success: false, error: 'Invalid homepage data.' }, { status: 400 });
+  }
   const cms = await readCmsData();
   cms.homepage = homepage;
   try {

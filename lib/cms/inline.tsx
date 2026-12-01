@@ -37,6 +37,7 @@ export function renderInline(text: string, highlight = ''): ReactNode {
       );
     } else {
       nodes.push(...highlightNodes(whole, highlight, `w${key}`));
+      key++;
     }
     last = index + whole.length;
   }

@@ -73,6 +73,7 @@ const STATS_CALLOUT_SECTION: SectionDef = {
   description: 'Call-to-action block shown under the league list.',
   canHide: true,
   fields: [
+    { key: 'leadersHeading', label: 'Statistical leaders heading', type: 'text' },
     { key: 'title', label: 'Heading', type: 'text' },
     { key: 'body', label: 'Text', type: 'textarea' },
     { key: 'ctaLabel', label: 'Button text', type: 'text' },
