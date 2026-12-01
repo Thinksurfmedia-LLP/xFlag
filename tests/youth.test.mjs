@@ -4,6 +4,7 @@ import {
   isMainSitePagePath,
   isYouthHost,
   isYouthSignupLeague,
+  parseMainSitePath,
   scopeHref,
   youthMainSiteUrl,
   youthRewritePath,
@@ -69,17 +70,31 @@ test('isMainSitePagePath flags main-site pages on the youth host', () => {
   assert.equal(isMainSitePagePath('/robots.txt'), false);
 });
 
-test('youthMainSiteUrl strips youth. from the host and keeps protocol, port, path and query', () => {
+test('youthMainSiteUrl strips youth. from a local host and keeps protocol, port, path and query', () => {
   const local = youthMainSiteUrl({ host: 'youth.localhost:3101', protocol: 'http:', pathname: '/about-us', search: '' });
   assert.equal(local.href, 'http://localhost:3101/about-us');
-  const prod = youthMainSiteUrl({ host: 'Youth.xflagfootball.com', protocol: 'https:', pathname: '/xstats', search: '?year=2024' });
-  assert.equal(prod.href, 'https://xflagfootball.com/xstats?year=2024');
+});
+
+test('youthMainSiteUrl falls back to the default main origin on a production host', () => {
+  const prod = youthMainSiteUrl({ host: 'youth.xflagfootball.com', protocol: 'http:', pathname: '/xstats', search: '?year=2024' });
+  assert.equal(prod.href, 'https://www.xflagfootball.com/xstats?year=2024');
 });
 
 test('youthMainSiteUrl uses the configured main site origin when set', () => {
   const request = { host: 'youth.localhost:3101', protocol: 'http:', pathname: '/privacy-policy', search: '?x=1' };
   assert.equal(youthMainSiteUrl(request, 'https://www.xflagfootball.com/').href, 'https://www.xflagfootball.com/privacy-policy?x=1');
   assert.equal(youthMainSiteUrl(request, '  ').href, 'http://localhost:3101/privacy-policy?x=1');
+});
+
+test('parseMainSitePath accepts only same-origin absolute paths', () => {
+  assert.deepEqual(parseMainSitePath('/about-us'), { pathname: '/about-us', search: '' });
+  assert.deepEqual(parseMainSitePath('/xstats?year=2024'), { pathname: '/xstats', search: '?year=2024' });
+  assert.equal(parseMainSitePath(null), null);
+  assert.equal(parseMainSitePath(''), null);
+  assert.equal(parseMainSitePath('about-us'), null);
+  assert.equal(parseMainSitePath('//evil.example/x'), null);
+  assert.equal(parseMainSitePath('/\\evil.example/x'), null);
+  assert.equal(parseMainSitePath('https://evil.example/x'), null);
 });
 
 test('isYouthSignupLeague keeps only leagues open for signup that are not playoffs', () => {

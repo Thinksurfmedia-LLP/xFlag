@@ -4,7 +4,15 @@
 export const YOUTH_CATEGORY = 'Youth';
 export const YOUTH_ROUTE_PREFIX = '/youth';
 const YOUTH_HOST_PREFIX = 'youth.';
-const MAIN_SITE_ORIGIN_DEFAULT = 'https://www.xflagfootball.com';
+export const MAIN_SITE_ORIGIN_DEFAULT = 'https://www.xflagfootball.com';
+
+// Route handler the proxy rewrites main-site page requests to. Route handler
+// responses keep their absolute Location; proxy redirects to the own origin
+// are relativized by Next and loop on the youth host.
+export const YOUTH_MAIN_REDIRECT_PATH = '/api/youth-main-redirect';
+// Request header the proxy sets with the requested path and query. Forwarded
+// upstream by the rewrite, not visible to the client.
+export const YOUTH_MAIN_PATH_HEADER = 'x-youth-main-path';
 
 // Paths that exist inside the youth route tree (app/youth/**). The youth
 // subdomain serves exactly these; every other page path goes to the main site.
@@ -87,15 +95,38 @@ export interface YouthRequestParts {
   search: string;
 }
 
-// Main-site URL for a youth-subdomain request: same path and query, on the
-// configured main site origin when given, else on the host with the leading
-// "youth." removed (protocol and port kept).
-export function youthMainSiteUrl(request: YouthRequestParts, configuredOrigin?: string): URL {
+// Origin of the main site for a youth-subdomain request. A configured origin
+// wins. On a local host the leading "youth." is stripped (keeps protocol and
+// port). Anywhere else the default main origin is used, because the protocol
+// seen behind a TLS-terminating proxy may be wrong and the host may not be www.
+function youthMainOrigin(request: YouthRequestParts, configuredOrigin?: string): string {
   const configured = configuredOrigin?.trim();
-  const origin = configured
-    ? new URL(configured).origin
-    : `${request.protocol}//${request.host.replace(/^youth\./i, '')}`;
-  return new URL(`${request.pathname}${request.search}`, origin);
+  if (configured) return new URL(configured).origin;
+  const hostname = request.host.split(':')[0].trim().toLowerCase();
+  if (isLocalHostname(hostname)) {
+    return `${request.protocol}//${request.host.replace(/^youth\./i, '')}`;
+  }
+  return MAIN_SITE_ORIGIN_DEFAULT;
+}
+
+function isLocalHostname(hostname: string): boolean {
+  return hostname === 'localhost' || hostname.endsWith('.localhost') || hostname === '127.0.0.1';
+}
+
+// Main-site URL for a youth-subdomain request: same path and query on the
+// main site origin (see youthMainOrigin).
+export function youthMainSiteUrl(request: YouthRequestParts, configuredOrigin?: string): URL {
+  return new URL(`${request.pathname}${request.search}`, youthMainOrigin(request, configuredOrigin));
+}
+
+// Parses the path-and-query the proxy passes to the redirect route. Only a
+// same-origin absolute path is accepted, so the route can never be turned into
+// an open redirect. Returns null for anything else.
+export function parseMainSitePath(to: string | null): { pathname: string; search: string } | null {
+  if (!to || !to.startsWith('/') || to.startsWith('//') || to.includes('\\')) return null;
+  const parsed = new URL(to, 'http://placeholder.invalid');
+  if (parsed.origin !== 'http://placeholder.invalid') return null;
+  return { pathname: parsed.pathname, search: parsed.search };
 }
 
 // A league the youth home page may list: open for signup and not a playoffs

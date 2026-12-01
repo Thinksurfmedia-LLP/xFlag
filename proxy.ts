@@ -1,7 +1,13 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { jwtVerify } from 'jose';
-import { isMainSitePagePath, isYouthHost, youthMainSiteUrl, youthRewritePath } from './lib/youth';
+import {
+  YOUTH_MAIN_PATH_HEADER,
+  YOUTH_MAIN_REDIRECT_PATH,
+  isMainSitePagePath,
+  isYouthHost,
+  youthRewritePath,
+} from './lib/youth';
 
 function getSecret(): Uint8Array {
   return new TextEncoder().encode(
@@ -10,8 +16,9 @@ function getSecret(): Uint8Array {
 }
 
 // youth.<domain> serves the youth page tree at the root (/schedules ->
-// /youth/schedules). Other main-site pages on that host redirect to the main
-// site. Requests to /youth/* on the main domain still work.
+// /youth/schedules). Other main-site pages on that host are rewritten to the
+// redirect route, which sends them (307) to the main site. Requests to
+// /youth/* on the main domain still work.
 function handleYouthSubdomain(request: NextRequest): NextResponse | null {
   if (!isYouthHost(request.headers.get('host'))) return null;
   const { pathname } = request.nextUrl;
@@ -22,17 +29,15 @@ function handleYouthSubdomain(request: NextRequest): NextResponse | null {
     return NextResponse.rewrite(url);
   }
   if (isMainSitePagePath(pathname)) {
-    const configuredOrigin = process.env.NEXT_PUBLIC_SITE_URL || process.env.NEXT_PUBLIC_MAIN_SITE_URL;
-    const target = youthMainSiteUrl(
-      {
-        host: request.headers.get('host') ?? '',
-        protocol: request.nextUrl.protocol,
-        pathname,
-        search: request.nextUrl.search,
-      },
-      configuredOrigin
-    );
-    return NextResponse.redirect(target, 307);
+    // Rewrite (not redirect) to a route handler that builds the absolute main
+    // site URL. A proxy redirect to the server's own origin is relativized by
+    // Next and loops on the youth host.
+    const url = request.nextUrl.clone();
+    url.pathname = YOUTH_MAIN_REDIRECT_PATH;
+    url.search = '';
+    const headers = new Headers(request.headers);
+    headers.set(YOUTH_MAIN_PATH_HEADER, `${pathname}${request.nextUrl.search}`);
+    return NextResponse.rewrite(url, { request: { headers } });
   }
   return null;
 }
