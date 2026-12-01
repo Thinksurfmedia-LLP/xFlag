@@ -58,7 +58,7 @@ export default async function Home() {
                   <div className="banner-area">
                     <h2>{banner.title}</h2>
                     <h5>{banner.subtitle}</h5>
-                    <Link href={banner.ctaLink} className="btn btn-primary">{banner.ctaText}</Link>
+                    <Link href={safeHref(banner.ctaLink)} className="btn btn-primary">{banner.ctaText}</Link>
                   </div>
                 </div>
               </div>
@@ -186,7 +186,7 @@ export default async function Home() {
                 <img src={hp.stripBanner.image} alt="" />
             </div>
             <div className="button-area">
-                <Link href={hp.stripBanner.ctaLink} className="btn btn-primary">{hp.stripBanner.ctaText}</Link>
+                <Link href={safeHref(hp.stripBanner.ctaLink)} className="btn btn-primary">{hp.stripBanner.ctaText}</Link>
             </div>
         </section>
         )}
@@ -278,7 +278,7 @@ export default async function Home() {
                   );
                 })()}
                 <div className="text-center mt-3 mt-xl-5">
-                    <Link href={hp.featuredLocations.ctaLink} className="btn btn-primary">{hp.featuredLocations.ctaText}</Link>
+                    <Link href={safeHref(hp.featuredLocations.ctaLink)} className="btn btn-primary">{hp.featuredLocations.ctaText}</Link>
                 </div>
             </div>
         </section>
@@ -294,7 +294,7 @@ export default async function Home() {
                             <div className="heading-area">
                                 <h2>{hp.scoreboardSection.title}</h2>
                                 <p>{hp.scoreboardSection.description}</p>
-                                <Link href={hp.scoreboardSection.ctaLink} className="btn btn-primary">{hp.scoreboardSection.ctaText}</Link>
+                                <Link href={safeHref(hp.scoreboardSection.ctaLink)} className="btn btn-primary">{hp.scoreboardSection.ctaText}</Link>
                             </div>
                         </div>
                     </div>
@@ -357,7 +357,7 @@ export default async function Home() {
                                 ))}
                             </div>
                             {show('differenceCta') && (
-                            <Link href={hp.differenceSection.ctaLink} className="btn btn-primary">{hp.differenceSection.ctaText}</Link>
+                            <Link href={safeHref(hp.differenceSection.ctaLink)} className="btn btn-primary">{hp.differenceSection.ctaText}</Link>
                             )}
                         </div>
                     </div>
@@ -382,7 +382,7 @@ export default async function Home() {
                     ))}
                 </div>
                 {show('sponsorsCta') && (
-                <Link href={hp.sponsorsSection.ctaLink} className="btn btn-primary">{hp.sponsorsSection.ctaText}</Link>
+                <Link href={safeHref(hp.sponsorsSection.ctaLink)} className="btn btn-primary">{hp.sponsorsSection.ctaText}</Link>
                 )}
             </div>
         </section>

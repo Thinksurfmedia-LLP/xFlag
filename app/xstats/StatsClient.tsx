@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo, useEffect, useRef } from 'react';
+import { useState, useMemo, useEffect, useRef, type CSSProperties } from 'react';
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import type { StatsCalloutSection } from '@/lib/cms/pageTypes';
@@ -31,6 +31,12 @@ interface StatsClientProps {
   requestedLeague?: string;
   // CMS-managed "Advanced Stats info" block under the league list.
   statsCallout: StatsCalloutSection;
+}
+
+// The image goes in a custom property so the stylesheet's mobile rule can
+// still override the background. The CSS fallback applies when it is empty.
+function statsCalloutBackgroundStyle(image: string): CSSProperties | undefined {
+  return image ? ({ '--stats-callout-bg': cssImageUrl(image) } as CSSProperties) : undefined;
 }
 
 export default function StatsClient({ initialLeagues, initialSeasonId, seasons, statsCallout, ...fromServer }: StatsClientProps) {
@@ -202,11 +208,13 @@ export default function StatsClient({ initialLeagues, initialSeasonId, seasons, 
         {statsCallout.enabled && (
         <div
           className="banner-area"
-          style={statsCallout.backgroundImage ? { backgroundImage: cssImageUrl(statsCallout.backgroundImage) } : undefined}
+          style={statsCalloutBackgroundStyle(statsCallout.backgroundImage)}
         >
+          {statsCallout.mobileImage && (
           <div className="mob">
-            <img src="/assets/images/states-mob-img.jpg" alt="" />
+            <img src={statsCallout.mobileImage} alt="" />
           </div>
+          )}
           <div className="content-area">
             <h2>{statsCallout.title}</h2>
             <p>{statsCallout.body}</p>

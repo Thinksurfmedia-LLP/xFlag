@@ -2622,7 +2622,7 @@ div > .table-wrap:nth-last-child(1) {
   box-shadow: 0 0 0 3px #fff, 0 0 0 6px #F13B26, 0 10px 24px rgba(241, 59, 38, 0.35);
 }
 .x-states-section .banner-area {
-  background: url(../images/states-bg.jpg) right center no-repeat;
+  background: var(--stats-callout-bg, url(../images/states-bg.jpg)) right center no-repeat;
   background-size: cover;
   margin: 50px 0 0;
   padding: 60px 30px;

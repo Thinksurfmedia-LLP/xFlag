@@ -14,7 +14,7 @@ export const HOME_SECTIONS = [
   { id: 'differenceCta', label: 'Difference → "Read More" button', defaultVisible: false },
   { id: 'sponsors', label: 'Sponsors', defaultVisible: true },
   { id: 'sponsorsCta', label: 'Sponsors → "Want to Sponsor" button', defaultVisible: false },
-  { id: 'news', label: 'League News and Updates (sample content)', defaultVisible: false },
+  { id: 'news', label: 'League News and Updates', defaultVisible: false },
   { id: 'testimonials', label: 'What Our Players Say', defaultVisible: false },
 ] as const;
 

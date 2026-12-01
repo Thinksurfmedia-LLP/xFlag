@@ -74,6 +74,7 @@ export interface StatsCalloutSection extends SectionBase {
   ctaLabel: string;
   ctaLink: string;
   backgroundImage: string;
+  mobileImage: string;
 }
 
 export interface PagesData {

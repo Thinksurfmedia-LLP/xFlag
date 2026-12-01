@@ -78,6 +78,7 @@ const STATS_CALLOUT_SECTION: SectionDef = {
     { key: 'ctaLabel', label: 'Button text', type: 'text' },
     { key: 'ctaLink', label: 'Button link', type: 'text' },
     { key: 'backgroundImage', label: 'Background image', type: 'image' },
+    { key: 'mobileImage', label: 'Mobile image', type: 'image' },
   ],
 };
 

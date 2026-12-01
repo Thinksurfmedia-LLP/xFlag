@@ -64,6 +64,7 @@ export const PAGE_DEFAULTS: PagesData = {
       ctaLabel: 'subscribe now',
       ctaLink: '#',
       backgroundImage: '/assets/images/states-bg.jpg',
+      mobileImage: '/assets/images/states-mob-img.jpg',
     },
   },
   contact: {
