@@ -218,11 +218,11 @@ export default function HeaderAdminPage() {
         <div className="cms-panel-body cms-grid-2">
           <div className="cms-form-group">
             <label>Logo 1 — left logo in the top header bar (desktop)</label>
-            <ImageField uploadKey="header-logo1" value={data.logo1} onChange={path => setData({ ...data, logo1: path })} />
+            <ImageField uploadKey="header-logo1" value={data.logo1} onChange={path => setData(prev => (prev ? { ...prev, logo1: path } : prev))} />
           </div>
           <div className="cms-form-group">
             <label>Logo 2 — secondary logo, also used in the mobile menu</label>
-            <ImageField uploadKey="header-logo2" value={data.logo2} onChange={path => setData({ ...data, logo2: path })} />
+            <ImageField uploadKey="header-logo2" value={data.logo2} onChange={path => setData(prev => (prev ? { ...prev, logo2: path } : prev))} />
           </div>
         </div>
       </div>

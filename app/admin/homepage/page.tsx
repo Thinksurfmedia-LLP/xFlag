@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from 'react';
 import type { CmsData, NewsCard } from '@/lib/types';
 import { isHomeSectionVisible, type HomeSectionId } from '@/lib/cms/homeSections';
 import VisibilitySwitch from '@/components/admin/VisibilitySwitch';
+import { patchById } from '@/lib/cms/patchById';
 
 interface HomeTab {
   id: HomeSectionId;
@@ -28,6 +29,8 @@ const TABS: HomeTab[] = [
   { id: 'news', label: 'News', title: 'League News and Updates', description: 'Heading and news cards shown under the homepage banner.' },
   { id: 'testimonials', label: 'Testimonials', title: 'What Our Players Say', description: 'Player quotes carousel.' },
 ];
+
+type HomepageData = NonNullable<CmsData['homepage']>;
 
 export default function HomepageAdminPage() {
   const [data, setData] = useState<CmsData['homepage'] | null>(null);
@@ -93,6 +96,12 @@ export default function HomepageAdminPage() {
 
   if (loading) return <div className="cms-page-loading">Loading…</div>;
   if (!data) return <div className="cms-alert cms-alert-error">Failed to load data.</div>;
+
+  // Applies an update to the latest homepage state. Async callbacks (image
+  // uploads) must use this so edits made while the upload runs are kept.
+  function updateHomepage(update: (prev: HomepageData) => HomepageData) {
+    setData(prev => (prev ? update(prev) : prev));
+  }
 
   // Immutable update of one news card by id. Uses a functional state update so
   // async callbacks (image uploads) patch the latest state, not a stale render.
@@ -189,7 +198,7 @@ export default function HomepageAdminPage() {
                       src={b.image} 
                       status={uploadStatus[`banner-${b.id}`]}
                       onUpload={(f) => handleUpload(`banner-${b.id}`, f, (path) => {
-                        const nb = [...data.banners]; nb[idx].image = path; setData({...data, banners: nb});
+                        updateHomepage(prev => ({ ...prev, banners: patchById(prev.banners, b.id, { image: path }) }));
                       })}
                     />
                     <div className="cms-form-group mt-3">
@@ -263,7 +272,7 @@ export default function HomepageAdminPage() {
               <ImageUpload 
                 src={data.stripBanner.image} 
                 status={uploadStatus['strip-banner']}
-                onUpload={(f) => handleUpload('strip-banner', f, (path) => setData({...data, stripBanner: {...data.stripBanner, image: path}}))}
+                onUpload={(f) => handleUpload('strip-banner', f, (path) => updateHomepage(prev => ({ ...prev, stripBanner: { ...prev.stripBanner, image: path } })))}
               />
               <div className="cms-form-group mt-3">
                 <label>CTA Text</label>
@@ -385,8 +394,10 @@ export default function HomepageAdminPage() {
                       src={img.image}
                       status={uploadStatus[`highlight-${img.id}`]}
                       onUpload={(f) => handleUpload(`highlight-${img.id}`, f, (path) => {
-                        const n = [...data.matchHighlights.images]; n[idx].image = path;
-                        setData({...data, matchHighlights: {...data.matchHighlights, images: n}});
+                        updateHomepage(prev => ({
+                          ...prev,
+                          matchHighlights: { ...prev.matchHighlights, images: patchById(prev.matchHighlights.images, img.id, { image: path }) },
+                        }));
                       })}
                     />
                   </div>
@@ -462,8 +473,14 @@ export default function HomepageAdminPage() {
                         src={loc.image}
                         status={uploadStatus[`location-${loc.id}`]}
                         onUpload={(f) => handleUpload(`location-${loc.id}`, f, (path) => {
-                          const n = [...merged]; n[idx] = {...n[idx], image: path};
-                          updateMerged(n);
+                          updateHomepage(prev => {
+                            const list = prev.featuredLocations.locations;
+                            // Live locations without a CMS entry yet are added with the new image.
+                            const locations = list.some(l => l.id === loc.id)
+                              ? patchById(list, loc.id, { image: path })
+                              : [...list, { ...loc, image: path }];
+                            return { ...prev, featuredLocations: { ...prev.featuredLocations, locations } };
+                          });
                         })}
                       />
                     </div>
@@ -549,8 +566,10 @@ export default function HomepageAdminPage() {
                       src={item.icon}
                       status={uploadStatus[`diff-${item.id}`]}
                       onUpload={(f) => handleUpload(`diff-${item.id}`, f, (path) => {
-                        const n = [...data.differenceSection.items]; n[idx] = {...n[idx], icon: path};
-                        setData({...data, differenceSection: {...data.differenceSection, items: n}});
+                        updateHomepage(prev => ({
+                          ...prev,
+                          differenceSection: { ...prev.differenceSection, items: patchById(prev.differenceSection.items, item.id, { icon: path }) },
+                        }));
                       })}
                     />
                     <div className="cms-form-group mt-3">
@@ -612,8 +631,10 @@ export default function HomepageAdminPage() {
                       src={s.image}
                       status={uploadStatus[`sponsor-${s.id}`]}
                       onUpload={(f) => handleUpload(`sponsor-${s.id}`, f, (path) => {
-                        const n = [...data.sponsorsSection.sponsors]; n[idx].image = path;
-                        setData({...data, sponsorsSection: {...data.sponsorsSection, sponsors: n}});
+                        updateHomepage(prev => ({
+                          ...prev,
+                          sponsorsSection: { ...prev.sponsorsSection, sponsors: patchById(prev.sponsorsSection.sponsors, s.id, { image: path }) },
+                        }));
                       })}
                     />
                   </div>
@@ -653,8 +674,10 @@ export default function HomepageAdminPage() {
                       src={t.authorImage}
                       status={uploadStatus[`test-${t.id}`]}
                       onUpload={(f) => handleUpload(`test-${t.id}`, f, (path) => {
-                        const n = [...data.testimonialsSection.testimonials]; n[idx] = {...n[idx], authorImage: path};
-                        setData({...data, testimonialsSection: {...data.testimonialsSection, testimonials: n}});
+                        updateHomepage(prev => ({
+                          ...prev,
+                          testimonialsSection: { ...prev.testimonialsSection, testimonials: patchById(prev.testimonialsSection.testimonials, t.id, { authorImage: path }) },
+                        }));
                       })}
                     />
                     <div className="cms-form-group mt-3">

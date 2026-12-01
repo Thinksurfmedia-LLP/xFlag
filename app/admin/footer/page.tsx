@@ -199,7 +199,7 @@ export default function FooterAdminPage() {
           </div>
         </div>
         <div className="cms-panel-body">
-          <ImageField uploadKey="footer-logo" dark value={data.logo} onChange={path => setData({ ...data, logo: path })} />
+          <ImageField uploadKey="footer-logo" dark value={data.logo} onChange={path => setData(prev => (prev ? { ...prev, logo: path } : prev))} />
         </div>
       </div>
       )}
