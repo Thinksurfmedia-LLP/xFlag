@@ -4,7 +4,8 @@ import InnerPageBanner from '@/components/InnerPageBanner';
 import PageIntro from '@/components/PageIntro';
 import { readPageData } from '@/lib/cms/pageStore';
 import type { BannerSection, IntroSection } from '@/lib/cms/pageTypes';
-import { getLiveSeasonSchedules, getLiveSeasonLeagues, getLiveDefaultSeasonLeagues, getLiveOrganization, getLiveSeasons, getLiveVenues } from '@/lib/flagmag';
+import { getLiveSeasonSchedules, getLiveSeasonLeagues, getLiveDefaultSeasonLeagues, getLiveCategoryLeagues, getLiveOrganization, getLiveSeasons, getLiveVenues } from '@/lib/flagmag';
+import { filterSeasonsWithLeagues } from '@/lib/seasonsWithLeagues';
 import { getGameRefSectionMap } from '@/lib/scheduleUtils';
 import { type YouthScope } from '@/lib/youth';
 import SchedulesClient from './SchedulesClient';
@@ -30,6 +31,14 @@ async function loadSeason(season: any, category?: string) {
     getLiveSeasonSchedules(seasonId, category),
     getLiveSeasonLeagues(seasonId, Boolean(season.isDefault), category),
   ]);
+}
+
+// The season picker: every season, or for a category (youth) only the seasons
+// that have leagues in that category.
+async function getSeasonsForView(category?: string) {
+  if (!category) return getLiveSeasons();
+  const [seasons, categoryLeagues] = await Promise.all([getLiveSeasons(), getLiveCategoryLeagues(category)]);
+  return filterSeasonsWithLeagues(seasons, categoryLeagues);
 }
 
 // Enrich sectionName from Schedule docs directly (bypasses external API),
@@ -63,7 +72,7 @@ export default async function SchedulesView({ season: requestedSeason, category,
   // list is small (~12KB) and decides which season to load, so it goes first;
   // the rest doesn't depend on it and starts right away.
   const rest = Promise.all([getLiveOrganization(), getLiveVenues(), readPageData('schedules')]);
-  const seasons = await getLiveSeasons();
+  const seasons = await getSeasonsForView(category);
   const selectedSeason = pickSeason(seasons, requestedSeason);
   const [[rawGames, leagues], [org, venues, page]] = await Promise.all([loadSeason(selectedSeason, category), rest]);
   const orgTimezone = org?.timezone || "America/Los_Angeles";

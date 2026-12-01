@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { jwtVerify } from 'jose';
-import { isYouthHost, youthRewritePath } from './lib/youth';
+import { isMainSitePagePath, isYouthHost, youthMainSiteUrl, youthRewritePath } from './lib/youth';
 
 function getSecret(): Uint8Array {
   return new TextEncoder().encode(
@@ -9,21 +9,38 @@ function getSecret(): Uint8Array {
   );
 }
 
-// youth.<domain> serves the /youth route tree at the root (/schedules ->
-// /youth/schedules). Requests to /youth/* on the main domain still work.
-function rewriteYouthSubdomain(request: NextRequest): NextResponse | null {
+// youth.<domain> serves the youth page tree at the root (/schedules ->
+// /youth/schedules). Other main-site pages on that host redirect to the main
+// site. Requests to /youth/* on the main domain still work.
+function handleYouthSubdomain(request: NextRequest): NextResponse | null {
   if (!isYouthHost(request.headers.get('host'))) return null;
-  const rewritePath = youthRewritePath(request.nextUrl.pathname);
-  if (!rewritePath) return null;
-  const url = request.nextUrl.clone();
-  url.pathname = rewritePath;
-  return NextResponse.rewrite(url);
+  const { pathname } = request.nextUrl;
+  const rewritePath = youthRewritePath(pathname);
+  if (rewritePath) {
+    const url = request.nextUrl.clone();
+    url.pathname = rewritePath;
+    return NextResponse.rewrite(url);
+  }
+  if (isMainSitePagePath(pathname)) {
+    const configuredOrigin = process.env.NEXT_PUBLIC_SITE_URL || process.env.NEXT_PUBLIC_MAIN_SITE_URL;
+    const target = youthMainSiteUrl(
+      {
+        host: request.headers.get('host') ?? '',
+        protocol: request.nextUrl.protocol,
+        pathname,
+        search: request.nextUrl.search,
+      },
+      configuredOrigin
+    );
+    return NextResponse.redirect(target, 307);
+  }
+  return null;
 }
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
-  const youthResponse = rewriteYouthSubdomain(request);
+  const youthResponse = handleYouthSubdomain(request);
   if (youthResponse) return youthResponse;
 
   if (

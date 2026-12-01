@@ -1,8 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  isMainSitePagePath,
   isYouthHost,
+  isYouthSignupLeague,
   scopeHref,
+  youthMainSiteUrl,
   youthRewritePath,
   youthScopeForHost,
   youthSiteHref,
@@ -43,6 +46,48 @@ test('youthRewritePath passes Next internals and root files through', () => {
   assert.equal(youthRewritePath('/favicon'), null);
   assert.equal(youthRewritePath('/images/logo.svg'), null);
   assert.equal(youthRewritePath('/schedules'), '/youth/schedules');
+});
+
+test('youthRewritePath rewrites only paths that exist in the youth tree', () => {
+  assert.equal(youthRewritePath('/signup'), '/youth/signup');
+  assert.equal(youthRewritePath('/schedules/'), '/youth/schedules');
+  assert.equal(youthRewritePath('/about-us'), null);
+  assert.equal(youthRewritePath('/xstats'), null);
+  assert.equal(youthRewritePath('/privacy-policy'), null);
+});
+
+test('isMainSitePagePath flags main-site pages on the youth host', () => {
+  assert.equal(isMainSitePagePath('/about-us'), true);
+  assert.equal(isMainSitePagePath('/xstats'), true);
+  assert.equal(isMainSitePagePath('/xstats/leaderboard'), false);
+  assert.equal(isMainSitePagePath('/schedules'), false);
+  assert.equal(isMainSitePagePath('/youth/schedules'), false);
+  assert.equal(isMainSitePagePath('/_next/static/chunk.js'), false);
+  assert.equal(isMainSitePagePath('/api/rules'), false);
+  assert.equal(isMainSitePagePath('/admin/login'), false);
+  assert.equal(isMainSitePagePath('/favicon.ico'), false);
+  assert.equal(isMainSitePagePath('/robots.txt'), false);
+});
+
+test('youthMainSiteUrl strips youth. from the host and keeps protocol, port, path and query', () => {
+  const local = youthMainSiteUrl({ host: 'youth.localhost:3101', protocol: 'http:', pathname: '/about-us', search: '' });
+  assert.equal(local.href, 'http://localhost:3101/about-us');
+  const prod = youthMainSiteUrl({ host: 'Youth.xflagfootball.com', protocol: 'https:', pathname: '/xstats', search: '?year=2024' });
+  assert.equal(prod.href, 'https://xflagfootball.com/xstats?year=2024');
+});
+
+test('youthMainSiteUrl uses the configured main site origin when set', () => {
+  const request = { host: 'youth.localhost:3101', protocol: 'http:', pathname: '/privacy-policy', search: '?x=1' };
+  assert.equal(youthMainSiteUrl(request, 'https://www.xflagfootball.com/').href, 'https://www.xflagfootball.com/privacy-policy?x=1');
+  assert.equal(youthMainSiteUrl(request, '  ').href, 'http://localhost:3101/privacy-policy?x=1');
+});
+
+test('isYouthSignupLeague keeps only leagues open for signup that are not playoffs', () => {
+  assert.equal(isYouthSignupLeague({ showOnSignup: true, leagueType: 'regular' }), true);
+  assert.equal(isYouthSignupLeague({ showOnSignup: true }), true);
+  assert.equal(isYouthSignupLeague({ showOnSignup: true, leagueType: 'playoffs' }), false);
+  assert.equal(isYouthSignupLeague({ showOnSignup: false, leagueType: 'regular' }), false);
+  assert.equal(isYouthSignupLeague({ leagueType: 'regular' }), false);
 });
 
 test('scopeHref leaves links unchanged without a scope', () => {

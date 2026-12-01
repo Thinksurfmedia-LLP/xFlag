@@ -3538,4 +3538,63 @@ footer .copyright-area ul li a:hover {
     order: -1;
   }
 }
+/* Youth home: league cards and empty state (white section background). */
+.youth-league-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 16px;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.youth-league-list li {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 20px;
+  border-radius: 15px;
+  background-color: #000;
+  color: #fff;
+  transition: 0.4s;
+}
+.youth-league-list li h3 {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: #fff;
+}
+.youth-league-list li p {
+  margin: 0;
+  font-size: 0.95rem;
+  color: #d9d9d9;
+}
+.youth-league-list li:hover {
+  background-color: #F13B26;
+}
+.youth-league-list .youth-league-link {
+  margin-top: auto;
+  padding-top: 8px;
+  color: #fff;
+  font-weight: 600;
+  text-decoration: underline;
+}
+.youth-league-list .youth-league-link:focus-visible {
+  outline: 3px solid #F13B26;
+  outline-offset: 3px;
+}
+.youth-empty {
+  padding: 24px;
+  border-radius: 15px;
+  background-color: #f4f4f4;
+  color: #000;
+}
+.youth-empty p {
+  margin-bottom: 16px;
+  color: #000;
+}
+@media only screen and (max-width: 575px) {
+  .youth-league-list {
+    grid-template-columns: 1fr;
+  }
+}
 /*# sourceMappingURL=style.css.map */

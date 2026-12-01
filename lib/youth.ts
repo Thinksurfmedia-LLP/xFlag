@@ -6,9 +6,14 @@ export const YOUTH_ROUTE_PREFIX = '/youth';
 const YOUTH_HOST_PREFIX = 'youth.';
 const MAIN_SITE_ORIGIN_DEFAULT = 'https://www.xflagfootball.com';
 
-// Top-level paths that exist inside the youth route tree (app/youth/*).
-// Any other internal link from the youth site points back to the main site.
-const YOUTH_PAGE_PATHS = new Set(['/', '/schedules', '/signup', '/xstats/leaderboard']);
+// Paths that exist inside the youth route tree (app/youth/**). The youth
+// subdomain serves exactly these; every other page path goes to the main site.
+export const YOUTH_PAGE_PATHS: ReadonlySet<string> = new Set([
+  '/',
+  '/schedules',
+  '/signup',
+  '/xstats/leaderboard',
+]);
 
 // First path segments the proxy never rewrites into the youth tree.
 const PASSTHROUGH_SEGMENTS = new Set(['_next', 'api', 'admin', 'assets', 'uploads']);
@@ -42,16 +47,61 @@ export function youthScopeForHost(
     : { base: YOUTH_ROUTE_PREFIX, mainOrigin: '' };
 }
 
-// Path the proxy rewrites a youth-subdomain request to, or null when the
-// request must be served as-is (already in the youth tree, a static file,
-// or an internal route such as /_next, /api or /admin).
-export function youthRewritePath(pathname: string): string | null {
-  if (pathname === YOUTH_ROUTE_PREFIX || pathname.startsWith(`${YOUTH_ROUTE_PREFIX}/`)) return null;
+// Path without a trailing slash (the root stays "/").
+function normalizePath(pathname: string): string {
+  return pathname.length > 1 ? pathname.replace(/\/+$/, '') || '/' : pathname;
+}
+
+// Passthrough paths: already in the youth tree, a static file, or an internal
+// route such as /_next, /api or /admin. None of these are youth or main pages.
+function isPassthroughPath(pathname: string): boolean {
+  if (pathname === YOUTH_ROUTE_PREFIX || pathname.startsWith(`${YOUTH_ROUTE_PREFIX}/`)) return true;
   const segments = pathname.split('/').filter(Boolean);
-  if (isInternalPath(segments)) return null;
+  if (isInternalPath(segments)) return true;
   const lastSegment = segments[segments.length - 1] ?? '';
-  if (lastSegment.includes('.')) return null;
-  return pathname === '/' ? YOUTH_ROUTE_PREFIX : `${YOUTH_ROUTE_PREFIX}${pathname}`;
+  return lastSegment.includes('.');
+}
+
+// Path the proxy rewrites a youth-subdomain request to, or null when the
+// request is not a youth page (passthrough or a main-site page).
+export function youthRewritePath(pathname: string): string | null {
+  if (isPassthroughPath(pathname)) return null;
+  const normalized = normalizePath(pathname);
+  if (!YOUTH_PAGE_PATHS.has(normalized)) return null;
+  return normalized === '/' ? YOUTH_ROUTE_PREFIX : `${YOUTH_ROUTE_PREFIX}${normalized}`;
+}
+
+// True for a page path on the youth subdomain that has no youth page, which
+// the proxy redirects to the same path on the main site.
+export function isMainSitePagePath(pathname: string): boolean {
+  if (isPassthroughPath(pathname)) return false;
+  return !YOUTH_PAGE_PATHS.has(normalizePath(pathname));
+}
+
+export interface YouthRequestParts {
+  // Host header as sent, e.g. "youth.example.com:443".
+  host: string;
+  // "http:" or "https:".
+  protocol: string;
+  pathname: string;
+  search: string;
+}
+
+// Main-site URL for a youth-subdomain request: same path and query, on the
+// configured main site origin when given, else on the host with the leading
+// "youth." removed (protocol and port kept).
+export function youthMainSiteUrl(request: YouthRequestParts, configuredOrigin?: string): URL {
+  const configured = configuredOrigin?.trim();
+  const origin = configured
+    ? new URL(configured).origin
+    : `${request.protocol}//${request.host.replace(/^youth\./i, '')}`;
+  return new URL(`${request.pathname}${request.search}`, origin);
+}
+
+// A league the youth home page may list: open for signup and not a playoffs
+// league (playoff brackets are not something families sign up for).
+export function isYouthSignupLeague(league: { showOnSignup?: boolean; leagueType?: string }): boolean {
+  return league.showOnSignup === true && league.leagueType !== 'playoffs';
 }
 
 function isInternalPath(segments: string[]): boolean {

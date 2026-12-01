@@ -2,8 +2,8 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
-import { getLiveDefaultSeasonLeagues } from '@/lib/flagmag';
-import { YOUTH_CATEGORY, scopeHref } from '@/lib/youth';
+import { getLiveSignupLeagues } from '@/lib/flagmag';
+import { YOUTH_CATEGORY, isYouthSignupLeague, scopeHref } from '@/lib/youth';
 import { getYouthScope } from '@/lib/youthScope';
 
 export const dynamic = 'force-dynamic';
@@ -18,6 +18,8 @@ interface YouthLeague {
   name: string;
   location?: string;
   locations?: string[];
+  showOnSignup?: boolean;
+  leagueType?: string;
 }
 
 function leagueLocationLabel(league: YouthLeague): string {
@@ -29,9 +31,10 @@ function leagueLocationLabel(league: YouthLeague): string {
 export default async function YouthHome() {
   const [scope, leagues] = await Promise.all([
     getYouthScope(),
-    getLiveDefaultSeasonLeagues(YOUTH_CATEGORY),
+    getLiveSignupLeagues(YOUTH_CATEGORY),
   ]);
   const scoped = (path: string) => scopeHref(path, scope);
+  const openLeagues: YouthLeague[] = leagues.filter(isYouthSignupLeague);
 
   return (
     <div className="wrapper">
@@ -53,14 +56,18 @@ export default async function YouthHome() {
       <section className="team-point-section section-padding">
         <div className="container">
           <h2 className="mb-4">Upcoming <span>youth leagues</span></h2>
-          {leagues.length === 0 ? (
-            <p>No youth leagues are open right now. Check back soon.</p>
+          {openLeagues.length === 0 ? (
+            <div className="youth-empty">
+              <p>No youth leagues are open for signup right now. Check back soon, or see this season&apos;s games on the schedules page.</p>
+              <Link href={scoped('/schedules')} className="btn btn-info-primary">View youth schedules</Link>
+            </div>
           ) : (
-            <ul className="seasons-team-list">
-              {leagues.map((league: YouthLeague) => (
+            <ul className="youth-league-list">
+              {openLeagues.map((league) => (
                 <li key={league._id}>
-                  <h5>{league.name}</h5>
+                  <h3>{league.name}</h3>
                   {leagueLocationLabel(league) && <p>{leagueLocationLabel(league)}</p>}
+                  <Link href={scoped('/signup')} className="youth-league-link">Register</Link>
                 </li>
               ))}
             </ul>

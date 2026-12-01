@@ -217,6 +217,21 @@ export async function getLiveDefaultSeasonLeagues(category?: string) {
   }
 }
 
+// Every league in one category, across seasons. The category list is small
+// (youth: ~15 leagues, ~10KB), so this is cheap enough to narrow a picker.
+export async function getLiveCategoryLeagues(category: string) {
+  const trimmed = category.trim();
+  if (!trimmed) return [];
+  try {
+    const res = await fetch(`${API_URL}/organizations/${ORG_SLUG}/leagues?category=${encodeURIComponent(trimmed)}`, { ...CACHE, ...withTimeout() });
+    const data = await res.json();
+    return data.success ? data.data : [];
+  } catch (error) {
+    logFetchError(`Failed to fetch flagmag leagues for category ${trimmed}:`, error);
+    return [];
+  }
+}
+
 // One season's leagues (Schedules' league strip/dropdown, xstats' league
 // cards). `isDefault` lets the current season share the small, already-warm
 // `?season=default` request the results ticker makes on every page. Other
