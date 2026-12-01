@@ -1,25 +1,32 @@
 import Link from 'next/link';
 import { readCmsData } from '@/lib/cms';
 import ResultsTicker from './ResultsTicker';
+import { YOUTH_CATEGORY, scopeHref, youthSiteHref, type YouthScope } from '@/lib/youth';
 
 // CMS links use "#" (or nothing) for "no page of its own".
 const isRealHref = (href?: string) => Boolean(href && href !== '#');
 
-export default async function Header() {
+// `scope` is set on the youth site: internal links stay in the youth tree
+// (or point at the main site for pages it does not have) and the "Youth"
+// entry button is replaced by a label.
+export default async function Header({ scope }: { scope?: YouthScope } = {}) {
   const cms = await readCmsData();
   const { logo1, logo2, navLinks, ctaButtons, socialLinks } = cms.header;
+  const scoped = (path: string) => scopeHref(path, scope);
 
   return (
     <header className="header">
-      <ResultsTicker />
+      {/* On the youth site the ticker only shows youth results. */}
+      <ResultsTicker category={scope ? YOUTH_CATEGORY : undefined} />
       <div className="top-header">
           <div className="container-fluid">
               <div className="row justify-content-between align-items-center">
                   <div className="col-auto logo">
-                      <Link href="/">
+                      <Link href={scoped('/')}>
                           <img src={logo1} alt="Logo" />
                           <img src={logo2} alt="Logo" />
                       </Link>
+                      {scope && <span className="badge bg-danger text-uppercase youth-site-label">Youth</span>}
                   </div>
 
                   <div className="col right-area">
@@ -28,13 +35,20 @@ export default async function Header() {
                               broken by an admin editing the header content — this
                               is the entry point into the xflagfootball signup/
                               payment flow, not marketing copy. */}
-                          <Link href="/signup" className="btn btn-primary book-btn">
+                          <Link href={scoped('/signup')} className="btn btn-primary book-btn">
                               REGISTER NOW
                           </Link>
+                          {/* Links to the youth site (youth subdomain when
+                              NEXT_PUBLIC_YOUTH_SITE_URL is set, else /youth). */}
+                          {!scope && (
+                            <Link href={youthSiteHref()} className="btn btn-info-primary">
+                                YOUTH
+                            </Link>
+                          )}
                           {ctaButtons.map(btn => (
                             <Link
                               key={btn.id}
-                              href={btn.href}
+                              href={scoped(btn.href)}
                               className={`btn ${btn.variant === 'info' ? 'btn-info-primary' : 'btn-primary book-btn'}`}
                             >
                               {btn.label}
@@ -90,14 +104,14 @@ export default async function Header() {
                                       <ul className="dropdown-menu">
                                           {link.dropdown.map(sub => (
                                             <li key={sub.id}>
-                                              <Link className="dropdown-item" href={sub.href}>{sub.label}</Link>
+                                              <Link className="dropdown-item" href={scoped(sub.href)}>{sub.label}</Link>
                                             </li>
                                           ))}
                                       </ul>
                                   </li>
                                 ) : (
                                   <li key={link.id} className="nav-item">
-                                    <Link className="nav-link" href={link.href}>{link.label}</Link>
+                                    <Link className="nav-link" href={scoped(link.href)}>{link.label}</Link>
                                   </li>
                                 )
                               ))}
@@ -126,7 +140,7 @@ export default async function Header() {
                                   {navLinks.map(link => (
                                     <li key={link.id} className="nav-item mobile-nav-item">
                                       {isRealHref(link.href) ? (
-                                        <Link className="nav-link" href={link.href}>{link.label}</Link>
+                                        <Link className="nav-link" href={scoped(link.href)}>{link.label}</Link>
                                       ) : (
                                         <span className="nav-link nav-link-no-click">{link.label}</span>
                                       )}
@@ -134,7 +148,7 @@ export default async function Header() {
                                         <ul className="mobile-submenu">
                                           {link.dropdown.map(sub => (
                                             <li key={sub.id}>
-                                              <Link className="mobile-submenu-link" href={sub.href}>{sub.label}</Link>
+                                              <Link className="mobile-submenu-link" href={scoped(sub.href)}>{sub.label}</Link>
                                             </li>
                                           ))}
                                         </ul>
@@ -147,9 +161,10 @@ export default async function Header() {
                               </ul>
 
                               <div className="header-btn-col for-mobile">
-                                  <Link href="/signup" className="btn btn-primary">REGISTER NOW</Link>
+                                  <Link href={scoped('/signup')} className="btn btn-primary">REGISTER NOW</Link>
+                                  {!scope && <Link href={youthSiteHref()} className="btn btn-info-primary">YOUTH</Link>}
                                   {ctaButtons.map(btn => (
-                                    <Link key={btn.id} href={btn.href} className="btn btn-info-primary">{btn.label}</Link>
+                                    <Link key={btn.id} href={scoped(btn.href)} className="btn btn-info-primary">{btn.label}</Link>
                                   ))}
                                   <Link href="#" data-bs-toggle="modal" data-bs-target="#comingSoonModal"><img src="/assets/images/mob-xflag-btn.png" alt="" /></Link>
                               </div>

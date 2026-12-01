@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { jwtVerify } from 'jose';
+import { isYouthHost, youthRewritePath } from './lib/youth';
 
 function getSecret(): Uint8Array {
   return new TextEncoder().encode(
@@ -8,8 +9,22 @@ function getSecret(): Uint8Array {
   );
 }
 
+// youth.<domain> serves the /youth route tree at the root (/schedules ->
+// /youth/schedules). Requests to /youth/* on the main domain still work.
+function rewriteYouthSubdomain(request: NextRequest): NextResponse | null {
+  if (!isYouthHost(request.headers.get('host'))) return null;
+  const rewritePath = youthRewritePath(request.nextUrl.pathname);
+  if (!rewritePath) return null;
+  const url = request.nextUrl.clone();
+  url.pathname = rewritePath;
+  return NextResponse.rewrite(url);
+}
+
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
+
+  const youthResponse = rewriteYouthSubdomain(request);
+  if (youthResponse) return youthResponse;
 
   if (
     pathname === '/admin/login' ||
@@ -38,5 +53,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/admin/:path*'],
+  matcher: ['/((?!api|_next/static|_next/image|favicon.ico).*)'],
 };

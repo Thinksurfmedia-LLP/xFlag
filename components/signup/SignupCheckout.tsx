@@ -1,10 +1,12 @@
 'use client';
 
 import { useMemo, useState } from 'react';
+import { useScopedHref } from '@/components/youth/YouthScopeContext';
 import Link from 'next/link';
 import SearchableSelect, { type SelectOption } from '@/components/SearchableSelect';
 import PayPalCheckout from '@/components/payments/PayPalCheckout';
 import SignupThankYou from '@/components/signup/SignupThankYou';
+import { filterLeaguesByCategory } from '@/lib/leagueCategory';
 
 export interface SignupLocation {
   stateAbbr?: string;
@@ -21,6 +23,7 @@ export interface SignupOrganization {
 export interface SignupLeague {
   _id: string;
   name: string;
+  category?: string;
   playerFee?: number;
   teamDeposit?: number;
   states?: string[];
@@ -29,6 +32,8 @@ export interface SignupLeague {
 interface SignupCheckoutProps {
   organization: SignupOrganization | null;
   leagues: SignupLeague[];
+  // ?category= from the URL; leagues outside it are hidden client-side too.
+  category?: string;
 }
 
 const ROW_2COL = { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '15px' } as const;
@@ -80,7 +85,8 @@ const ORG_SLUG = 'xflagfootball';
  * checkout, but scoped to this one organization only (no org picker, no
  * ?org= param — every visitor here is registering with xflagfootball).
  */
-export default function SignupCheckout({ organization, leagues }: SignupCheckoutProps) {
+export default function SignupCheckout({ organization, leagues: allLeagues, category }: SignupCheckoutProps) {
+  const scoped = useScopedHref();
   const [registrationType, setRegistrationType] = useState<RegistrationType>('free-agent');
   const [leagueId, setLeagueId] = useState('');
   const [state, setState] = useState('');
@@ -105,6 +111,8 @@ export default function SignupCheckout({ organization, leagues }: SignupCheckout
   const [confirmed, setConfirmed] = useState(false);
 
   const orgStatus: 'ready' | 'error' = organization ? 'ready' : 'error';
+
+  const leagues = useMemo(() => filterLeaguesByCategory(allLeagues, category), [allLeagues, category]);
 
   // Only the states the org actually operates in — pulled off its
   // configured locations instead of the full 50-state list.
@@ -236,7 +244,7 @@ export default function SignupCheckout({ organization, leagues }: SignupCheckout
           borderBottom: '1px solid rgba(255,255,255,0.08)',
         }}
       >
-        <Link href="/" style={{ display: 'inline-flex' }}>
+        <Link href={scoped('/')} style={{ display: 'inline-flex' }}>
           <img
             src={orgStatus === 'ready' && organization?.logo ? organization.logo : '/assets/images/logo2.png'}
             alt={orgStatus === 'ready' && organization?.name ? organization.name : 'XFlag Football'}
@@ -267,7 +275,7 @@ export default function SignupCheckout({ organization, leagues }: SignupCheckout
               >
                 Register
               </h1>
-              <Link href="/" style={{ color: 'rgba(255,255,255,0.6)', fontSize: '14px', textDecoration: 'none' }}>
+              <Link href={scoped('/')} style={{ color: 'rgba(255,255,255,0.6)', fontSize: '14px', textDecoration: 'none' }}>
                 <i className="fa-solid fa-arrow-left" style={{ marginRight: '6px' }}></i>
                 Back
               </Link>

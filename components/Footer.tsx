@@ -1,7 +1,8 @@
 import Link from 'next/link';
 import { readCmsData } from '@/lib/cms';
+import { scopeHref, type YouthScope } from '@/lib/youth';
 
-export default async function Footer() {
+export default async function Footer({ scope }: { scope?: YouthScope } = {}) {
   const cms = await readCmsData();
   const { logo, description, socialLinks, contactInfo, navColumns } = cms.footer;
 
@@ -35,7 +36,7 @@ export default async function Footer() {
                                         <ul>
                                             {col.links.map(link => (
                                               <li key={link.id}>
-                                                <Link href={link.href}>{link.label}</Link>
+                                                <Link href={scopeHref(link.href, scope)}>{link.label}</Link>
                                               </li>
                                             ))}
                                         </ul>
@@ -68,7 +69,7 @@ export default async function Footer() {
                       </div>
                       <div className="col-md-auto">
                           <ul>
-                              <li><Link href="/privacy-policy">privacy policy</Link></li>
+                              <li><Link href={scopeHref('/privacy-policy', scope)}>privacy policy</Link></li>
                               <li><Link href="#">terms &amp; conditions</Link></li>
                           </ul>
                       </div>

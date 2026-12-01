@@ -81,7 +81,7 @@ function PassingTable({ rows, showLeague }: TableProps) {
             <th>#</th>
             {T('Name', 'playerName')}
             {T('Team', 'teamName')}
-            {showLeague && T('League / Location', 'leagueName')}
+            {showLeague && T('League', 'leagueName')}
             {T('ATT', 'atts')}
             {T('COMP', 'comp')}
             {T('%', 'pct')}
@@ -130,7 +130,7 @@ function ReceivingTable({ rows, showLeague }: TableProps) {
             <th>#</th>
             {T('Name', 'playerName')}
             {T('Team', 'teamName')}
-            {showLeague && T('League / Location', 'leagueName')}
+            {showLeague && T('League', 'leagueName')}
             {T('REC', 'receptions')}
             {T('YDS', 'yards')}
             {T('TD', 'tds')}
@@ -172,7 +172,7 @@ function RushingTable({ rows, showLeague }: TableProps) {
             <th>#</th>
             {T('Name', 'playerName')}
             {T('Team', 'teamName')}
-            {showLeague && T('League / Location', 'leagueName')}
+            {showLeague && T('League', 'leagueName')}
             {T('ATT', 'atts')}
             {T('YDS', 'yards')}
             {T('TD', 'tds')}
@@ -216,7 +216,7 @@ function DefensiveTable({ rows, showLeague }: TableProps) {
             <th>#</th>
             {T('Name', 'playerName')}
             {T('Team', 'teamName')}
-            {showLeague && T('League / Location', 'leagueName')}
+            {showLeague && T('League', 'leagueName')}
             {T('FP', 'flagPulls')}
             {T('FP/G', 'flagPullsPerGame')}
             {T('INT', 'dint')}

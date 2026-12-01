@@ -17,6 +17,10 @@ const CACHE = { next: { revalidate: 30 } } as const;
 // new play should show up immediately, not up to 30s late) — never cache these.
 const LIVE_STATS_CACHE = { cache: 'no-store' } as const;
 
+// The location list only changes when games are added to a season, so it can
+// be cached for a few minutes instead of being fetched on every page load.
+const LOCATIONS_CACHE = { next: { revalidate: 300 } } as const;
+
 // Without an explicit timeout, a hung/unreachable FLAGMAG_API_URL (e.g. a
 // misconfigured localhost URL in production) leaves fetch() pending forever,
 // which stalls the whole RSC stream with no error surfaced anywhere.
@@ -28,6 +32,13 @@ const FETCH_TIMEOUT_MS = 15000;
 // from every play (~10s for the busiest leagues) — allow for that one case.
 const STATS_FETCH_TIMEOUT_MS = 20000;
 const withTimeout = (ms = FETCH_TIMEOUT_MS) => ({ signal: AbortSignal.timeout(ms) });
+
+// Optional ?category= (e.g. "Youth") for the lists that flagmag narrows by
+// category. Empty or missing means no filter.
+function categoryQuery(category?: string): string {
+  const trimmed = category?.trim();
+  return trimmed ? `&category=${encodeURIComponent(trimmed)}` : '';
+}
 
 // `next build` pre-renders the static (ISR) pages, which call flagmag. When the
 // API isn't running at build time (e.g. FLAGMAG_API_URL is a local dev server),
@@ -117,11 +128,11 @@ export async function getLiveSchedules() {
 // one season is ~400KB — under Next's 2MB fetch-cache limit, so it can use
 // the normal 30s cache and repeat visits don't wait on flagmag at all.
 const SEASON_ID_PATTERN = /^[a-f0-9]{24}$/i;
-export async function getLiveSeasonSchedules(seasonId: string) {
+export async function getLiveSeasonSchedules(seasonId: string, category?: string) {
   const season = SEASON_ID_PATTERN.test(seasonId) ? seasonId : 'default';
   try {
     const res = await fetch(
-      `${API_URL}/organizations/${ORG_SLUG}/games?season=${season}`,
+      `${API_URL}/organizations/${ORG_SLUG}/games?season=${season}${categoryQuery(category)}`,
       // A season not yet cached is a straight DB query on flagmag (~10s on its
       // slow Atlas link) — same allowance as the stats endpoints.
       { ...CACHE, ...withTimeout(STATS_FETCH_TIMEOUT_MS) }
@@ -193,9 +204,9 @@ export async function getLiveLeague(leagueSlug: string) {
 
 // The default season's leagues — the results ticker's whole need. It renders
 // in the Header on every page, so it must not pull every league ever.
-export async function getLiveDefaultSeasonLeagues() {
+export async function getLiveDefaultSeasonLeagues(category?: string) {
   try {
-    const res = await fetch(`${API_URL}/organizations/${ORG_SLUG}/leagues?season=default`, { ...CACHE, ...withTimeout() });
+    const res = await fetch(`${API_URL}/organizations/${ORG_SLUG}/leagues?season=default${categoryQuery(category)}`, { ...CACHE, ...withTimeout() });
     const data = await res.json();
     return data.success ? data.data : [];
   } catch (error) {
@@ -211,11 +222,11 @@ export async function getLiveDefaultSeasonLeagues() {
 // "default" there and answers anything else with every league ever (~900,
 // ~630KB) — so the result is always narrowed to the season here, and the
 // request shrinks by itself once flagmag supports season ids.
-export async function getLiveSeasonLeagues(seasonId: string, isDefault = false) {
+export async function getLiveSeasonLeagues(seasonId: string, isDefault = false, category?: string) {
   if (!SEASON_ID_PATTERN.test(seasonId)) return [];
   const season = isDefault ? 'default' : seasonId;
   try {
-    const res = await fetch(`${API_URL}/organizations/${ORG_SLUG}/leagues?season=${season}`, { ...CACHE, ...withTimeout() });
+    const res = await fetch(`${API_URL}/organizations/${ORG_SLUG}/leagues?season=${season}${categoryQuery(category)}`, { ...CACHE, ...withTimeout() });
     const data = await res.json();
     return data.success ? data.data.filter((l: any) => String(l.season?._id) === seasonId) : [];
   } catch (error) {
@@ -228,10 +239,13 @@ export async function getLiveSeasonLeagues(seasonId: string, isDefault = false) 
 // `showOnSignup` is an opt-in toggle organizers set per-league on flagmag,
 // so this deliberately narrows past what the other league lookups return
 // (e.g. the schedules page, which wants a season's leagues regardless of that flag).
-export async function getLiveSignupLeagues() {
+export async function getLiveSignupLeagues(category?: string) {
   try {
+    const params = new URLSearchParams({ type: 'active', showOnSignup: 'true' });
+    const trimmedCategory = category?.trim();
+    if (trimmedCategory) params.set('category', trimmedCategory);
     const res = await fetch(
-      `${API_URL}/organizations/${ORG_SLUG}/leagues?type=active&showOnSignup=true`,
+      `${API_URL}/organizations/${ORG_SLUG}/leagues?${params.toString()}`,
       { ...CACHE, ...withTimeout() }
     );
     const data = await res.json();
@@ -256,16 +270,52 @@ export async function getLiveLeagueLeaderboard(leagueSlug: string, statType: str
   }
 }
 
-export async function getLiveSeasonLeaderboard(seasonId: string, statType: string) {
+export interface SeasonLeaderboardFilters {
+  location?: string;
+  category?: string;
+}
+
+export async function getLiveSeasonLeaderboard(
+  seasonId: string,
+  statType: string,
+  filters: SeasonLeaderboardFilters = {}
+) {
   try {
+    const params = new URLSearchParams({ seasons: seasonId, statType });
+    const location = filters.location?.trim();
+    const category = filters.category?.trim();
+    if (location) params.set('location', location);
+    if (category) params.set('category', category);
     const res = await fetch(
-      `${API_URL}/organizations/${ORG_SLUG}/seasons/leaderboard?seasons=${encodeURIComponent(seasonId)}&statType=${encodeURIComponent(statType)}`,
+      `${API_URL}/organizations/${ORG_SLUG}/seasons/leaderboard?${params.toString()}`,
       { ...LIVE_STATS_CACHE, ...withTimeout(STATS_FETCH_TIMEOUT_MS) }
     );
     const data = await res.json();
     return data.players || [];
   } catch (error) {
     logFetchError(`Failed to fetch leaderboard (${statType}):`, error);
+    return [];
+  }
+}
+
+// Locations that have games in the given seasons, for the leaderboard picker.
+// Any failure or unexpected shape resolves to [] so the picker is simply hidden.
+export async function getLiveSeasonLocations(seasonId: string): Promise<string[]> {
+  const season = seasonId?.trim();
+  if (!season) return [];
+  try {
+    const res = await fetch(
+      `${API_URL}/organizations/${ORG_SLUG}/seasons/locations?seasons=${encodeURIComponent(season)}`,
+      { ...LOCATIONS_CACHE, ...withTimeout() }
+    );
+    const data = await res.json();
+    if (!data?.success || !Array.isArray(data.data)) return [];
+    return data.data
+      .map((item: unknown) => (typeof item === 'string' ? item : (item as { name?: unknown })?.name))
+      .filter((name: unknown): name is string => typeof name === 'string' && name.trim() !== '')
+      .map((name: string) => name.trim());
+  } catch (error) {
+    logFetchError('Failed to fetch leaderboard locations:', error);
     return [];
   }
 }
