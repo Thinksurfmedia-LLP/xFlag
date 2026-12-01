@@ -1,12 +1,15 @@
 import { getLiveDefaultSeasonLeagues, getLiveRecentResults, getLiveLeagueSchedule } from '@/lib/flagmag';
+import { filterLeaguesByCategory } from '@/lib/leagueCategory';
 
 const MAX_RESULTS = 20;
 
-export default async function ResultsTicker() {
-  const [leagues, allGames] = await Promise.all([
-    getLiveDefaultSeasonLeagues(),
+// `category` narrows the ticker to one league category (the youth site passes Youth).
+export default async function ResultsTicker({ category }: { category?: string } = {}) {
+  const [fetchedLeagues, allGames] = await Promise.all([
+    getLiveDefaultSeasonLeagues(category),
     getLiveRecentResults(MAX_RESULTS),
   ]);
+  const leagues = filterLeaguesByCategory(fetchedLeagues, category);
 
   // Use leagues whose season has isDefault=true; fall back to the first season found
   const defaultLeagues = leagues.filter((l: any) => l.season?.isDefault === true);

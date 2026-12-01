@@ -3,6 +3,7 @@ import Footer from '@/components/Footer';
 import InnerPageBanner from '@/components/InnerPageBanner';
 import PageIntro from '@/components/PageIntro';
 import { readPageData } from '@/lib/cms/pageStore';
+import type { BannerSection, IntroSection } from '@/lib/cms/pageTypes';
 import { getLiveSeasonSchedules, getLiveSeasonLeagues, getLiveDefaultSeasonLeagues, getLiveOrganization, getLiveSeasons, getLiveVenues } from '@/lib/flagmag';
 import { getGameRefSectionMap } from '@/lib/scheduleUtils';
 import { type YouthScope } from '@/lib/youth';
@@ -49,8 +50,14 @@ async function withSectionNames(rawGames: any[], orgSlug: string) {
   }
 }
 
-// Shared by /schedules and the youth site (category + scope set there).
-export default async function SchedulesView({ season: requestedSeason, category, scope }: { season?: string; category?: string; scope?: YouthScope }) {
+// Copy that replaces the CMS banner/intro (the youth site passes its own).
+export interface SchedulesCopy {
+  banner?: BannerSection;
+  intro?: IntroSection;
+}
+
+// Shared by /schedules and the youth site (category, scope and copy set there).
+export default async function SchedulesView({ season: requestedSeason, category, scope, copy }: { season?: string; category?: string; scope?: YouthScope; copy?: SchedulesCopy }) {
   // Only the season being viewed (?season=<id>, else the default season).
   // Picking another season navigates here again with the new id. The season
   // list is small (~12KB) and decides which season to load, so it goes first;
@@ -68,8 +75,8 @@ export default async function SchedulesView({ season: requestedSeason, category,
   return (
     <div className="wrapper">
       <Header scope={scope} />
-      <InnerPageBanner banner={page.banner} />
-      <PageIntro intro={page.intro} />
+      <InnerPageBanner banner={copy?.banner ?? page.banner} scope={scope} />
+      <PageIntro intro={copy?.intro ?? page.intro} />
 
         <SchedulesClient games={games} leagues={leagues} seasons={seasons} seasonId={selectedSeason ? String(selectedSeason._id) : ''} venues={venues} orgTimezone={orgTimezone} />
 

@@ -17,6 +17,10 @@ const CACHE = { next: { revalidate: 30 } } as const;
 // new play should show up immediately, not up to 30s late) — never cache these.
 const LIVE_STATS_CACHE = { cache: 'no-store' } as const;
 
+// The location list only changes when games are added to a season, so it can
+// be cached for a few minutes instead of being fetched on every page load.
+const LOCATIONS_CACHE = { next: { revalidate: 300 } } as const;
+
 // Without an explicit timeout, a hung/unreachable FLAGMAG_API_URL (e.g. a
 // misconfigured localhost URL in production) leaves fetch() pending forever,
 // which stalls the whole RSC stream with no error surfaced anywhere.
@@ -297,10 +301,12 @@ export async function getLiveSeasonLeaderboard(
 // Locations that have games in the given seasons, for the leaderboard picker.
 // Any failure or unexpected shape resolves to [] so the picker is simply hidden.
 export async function getLiveSeasonLocations(seasonId: string): Promise<string[]> {
+  const season = seasonId?.trim();
+  if (!season) return [];
   try {
     const res = await fetch(
-      `${API_URL}/organizations/${ORG_SLUG}/seasons/locations?seasons=${encodeURIComponent(seasonId)}`,
-      { ...LIVE_STATS_CACHE, ...withTimeout() }
+      `${API_URL}/organizations/${ORG_SLUG}/seasons/locations?seasons=${encodeURIComponent(season)}`,
+      { ...LOCATIONS_CACHE, ...withTimeout() }
     );
     const data = await res.json();
     if (!data?.success || !Array.isArray(data.data)) return [];

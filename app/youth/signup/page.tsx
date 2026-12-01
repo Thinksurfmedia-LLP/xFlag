@@ -15,5 +15,11 @@ export default async function YouthSignupPage() {
     getLiveSignupLeagues(YOUTH_CATEGORY) as Promise<SignupLeague[]>,
   ]);
 
-  return <SignupCheckout organization={organization} leagues={leagues || []} />;
+  return (
+    <SignupCheckout
+      organization={organization}
+      leagues={leagues || []}
+      category={YOUTH_CATEGORY}
+    />
+  );
 }

@@ -36,6 +36,15 @@ test('youthRewritePath leaves already-prefixed, internal and static paths alone'
   assert.equal(youthRewritePath('/favicon.ico'), null);
 });
 
+test('youthRewritePath passes Next internals and root files through', () => {
+  assert.equal(youthRewritePath('/__nextjs_original-stack-frame'), null);
+  assert.equal(youthRewritePath('/robots.txt'), null);
+  assert.equal(youthRewritePath('/sitemap.xml'), null);
+  assert.equal(youthRewritePath('/favicon'), null);
+  assert.equal(youthRewritePath('/images/logo.svg'), null);
+  assert.equal(youthRewritePath('/schedules'), '/youth/schedules');
+});
+
 test('scopeHref leaves links unchanged without a scope', () => {
   assert.equal(scopeHref('/schedules'), '/schedules');
 });

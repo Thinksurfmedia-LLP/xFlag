@@ -13,6 +13,12 @@ const YOUTH_PAGE_PATHS = new Set(['/', '/schedules', '/signup', '/xstats/leaderb
 // First path segments the proxy never rewrites into the youth tree.
 const PASSTHROUGH_SEGMENTS = new Set(['_next', 'api', 'admin', 'assets', 'uploads']);
 
+// Root-level files that are served as-is rather than as youth pages.
+const PASSTHROUGH_ROOT_FILES = new Set(['favicon', 'robots.txt', 'sitemap.xml']);
+
+// Next.js internal routes (dev tooling and the like) all start with this.
+const NEXT_INTERNAL_PREFIX = '__nextjs';
+
 export interface YouthScope {
   // Prefix for youth routes: '' on the youth subdomain (the proxy adds
   // /youth), '/youth' when the tree is reached on the main domain.
@@ -42,10 +48,17 @@ export function youthScopeForHost(
 export function youthRewritePath(pathname: string): string | null {
   if (pathname === YOUTH_ROUTE_PREFIX || pathname.startsWith(`${YOUTH_ROUTE_PREFIX}/`)) return null;
   const segments = pathname.split('/').filter(Boolean);
-  if (segments.length > 0 && PASSTHROUGH_SEGMENTS.has(segments[0])) return null;
+  if (isInternalPath(segments)) return null;
   const lastSegment = segments[segments.length - 1] ?? '';
   if (lastSegment.includes('.')) return null;
   return pathname === '/' ? YOUTH_ROUTE_PREFIX : `${YOUTH_ROUTE_PREFIX}${pathname}`;
+}
+
+function isInternalPath(segments: string[]): boolean {
+  const [first] = segments;
+  if (first === undefined) return false;
+  if (PASSTHROUGH_SEGMENTS.has(first) || first.startsWith(NEXT_INTERNAL_PREFIX)) return true;
+  return segments.length === 1 && PASSTHROUGH_ROOT_FILES.has(first);
 }
 
 // Maps an internal link into the youth site. Youth pages stay in the youth

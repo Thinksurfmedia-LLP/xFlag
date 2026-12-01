@@ -22,5 +22,11 @@ export default async function SignupPage({
     getLiveSignupLeagues(typeof category === 'string' ? category : undefined) as Promise<SignupLeague[]>,
   ]);
 
-  return <SignupCheckout organization={organization} leagues={leagues || []} />;
+  return (
+    <SignupCheckout
+      organization={organization}
+      leagues={leagues || []}
+      category={typeof category === 'string' ? category : undefined}
+    />
+  );
 }

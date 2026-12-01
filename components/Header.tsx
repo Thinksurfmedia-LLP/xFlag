@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { readCmsData } from '@/lib/cms';
 import ResultsTicker from './ResultsTicker';
-import { scopeHref, youthSiteHref, type YouthScope } from '@/lib/youth';
+import { YOUTH_CATEGORY, scopeHref, youthSiteHref, type YouthScope } from '@/lib/youth';
 
 // CMS links use "#" (or nothing) for "no page of its own".
 const isRealHref = (href?: string) => Boolean(href && href !== '#');
@@ -16,7 +16,8 @@ export default async function Header({ scope }: { scope?: YouthScope } = {}) {
 
   return (
     <header className="header">
-      <ResultsTicker />
+      {/* On the youth site the ticker only shows youth results. */}
+      <ResultsTicker category={scope ? YOUTH_CATEGORY : undefined} />
       <div className="top-header">
           <div className="container-fluid">
               <div className="row justify-content-between align-items-center">
@@ -41,7 +42,7 @@ export default async function Header({ scope }: { scope?: YouthScope } = {}) {
                               NEXT_PUBLIC_YOUTH_SITE_URL is set, else /youth). */}
                           {!scope && (
                             <Link href={youthSiteHref()} className="btn btn-info-primary">
-                                Youth
+                                YOUTH
                             </Link>
                           )}
                           {ctaButtons.map(btn => (
@@ -161,7 +162,7 @@ export default async function Header({ scope }: { scope?: YouthScope } = {}) {
 
                               <div className="header-btn-col for-mobile">
                                   <Link href={scoped('/signup')} className="btn btn-primary">REGISTER NOW</Link>
-                                  {!scope && <Link href={youthSiteHref()} className="btn btn-info-primary">Youth</Link>}
+                                  {!scope && <Link href={youthSiteHref()} className="btn btn-info-primary">YOUTH</Link>}
                                   {ctaButtons.map(btn => (
                                     <Link key={btn.id} href={scoped(btn.href)} className="btn btn-info-primary">{btn.label}</Link>
                                   ))}
