@@ -6,6 +6,7 @@ import Link from 'next/link';
 import type { StatsCalloutSection } from '@/lib/cms/pageTypes';
 import { cssImageUrl, safeHref } from '@/lib/cms/safeUrl';
 import { leagueLocation } from '@/lib/xstatsNav';
+import { resolveLeadersHeading } from '@/lib/leadersHeading';
 import {
   availableYears as yearsOf,
   defaultSeasonLabelFor,
@@ -165,7 +166,7 @@ export default function StatsClient({ initialLeagues, initialSeasonId, seasons, 
         </ul>
 
         <h3 className="design1">
-          <Link href={leaderboardHref}>{statsCallout.leadersHeading} <span>view</span></Link>
+          <Link href={leaderboardHref}>{resolveLeadersHeading(statsCallout.leadersHeading, selectedSeason)} <span>view</span></Link>
         </h3>
 
         {/* LEAGUES / LOCATIONS GRID */}

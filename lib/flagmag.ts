@@ -1,5 +1,7 @@
 'use server';
 
+import { parseSeasonLocations } from '@/lib/seasonLocations';
+
 const BASE_URL = (process.env.NEXT_PUBLIC_FLAGMAG_API_URL || 'https://flagmag.com').replace(/\/$/, '');
 const API_URL = `${BASE_URL}/api`;
 
@@ -93,10 +95,10 @@ export async function getLiveOrganization() {
 // whole need. Asking flagmag for just this slice (~20KB) instead of every
 // game ever (~3MB) keeps it fast and small enough for Next's fetch cache,
 // which skips responses over 2MB (so the full list is refetched every time).
-export async function getLiveRecentResults(limit: number) {
+export async function getLiveRecentResults(limit: number, category?: string) {
   try {
     const res = await fetch(
-      `${API_URL}/organizations/${ORG_SLUG}/games?season=default&status=completed&order=desc&limit=${limit}`,
+      `${API_URL}/organizations/${ORG_SLUG}/games?season=default&status=completed&order=desc&limit=${limit}${categoryQuery(category)}`,
       { ...CACHE, ...withTimeout() }
     );
     const data = await res.json();
@@ -309,11 +311,7 @@ export async function getLiveSeasonLocations(seasonId: string): Promise<string[]
       { ...LOCATIONS_CACHE, ...withTimeout() }
     );
     const data = await res.json();
-    if (!data?.success || !Array.isArray(data.data)) return [];
-    return data.data
-      .map((item: unknown) => (typeof item === 'string' ? item : (item as { name?: unknown })?.name))
-      .filter((name: unknown): name is string => typeof name === 'string' && name.trim() !== '')
-      .map((name: string) => name.trim());
+    return parseSeasonLocations(data);
   } catch (error) {
     logFetchError('Failed to fetch leaderboard locations:', error);
     return [];

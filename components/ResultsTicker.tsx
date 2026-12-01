@@ -7,7 +7,7 @@ const MAX_RESULTS = 20;
 export default async function ResultsTicker({ category }: { category?: string } = {}) {
   const [fetchedLeagues, allGames] = await Promise.all([
     getLiveDefaultSeasonLeagues(category),
-    getLiveRecentResults(MAX_RESULTS),
+    getLiveRecentResults(MAX_RESULTS, category),
   ]);
   const leagues = filterLeaguesByCategory(fetchedLeagues, category);
 
