@@ -67,6 +67,22 @@ const INTRO_SECTION: SectionDef = {
   ],
 };
 
+const STATS_CALLOUT_SECTION: SectionDef = {
+  id: 'statsCallout',
+  label: 'Advanced Stats Callout',
+  description: 'Call-to-action block shown under the league list.',
+  canHide: true,
+  fields: [
+    { key: 'leadersHeading', label: 'Statistical leaders heading', type: 'text' },
+    { key: 'title', label: 'Heading', type: 'text' },
+    { key: 'body', label: 'Text', type: 'textarea' },
+    { key: 'ctaLabel', label: 'Button text', type: 'text' },
+    { key: 'ctaLink', label: 'Button link', type: 'text' },
+    { key: 'backgroundImage', label: 'Background image', type: 'image' },
+    { key: 'mobileImage', label: 'Mobile image', type: 'image' },
+  ],
+};
+
 export const PAGE_REGISTRY: Record<PageSlug, PageDef> = {
   'about-us': {
     slug: 'about-us',
@@ -152,7 +168,7 @@ export const PAGE_REGISTRY: Record<PageSlug, PageDef> = {
     label: 'XStats',
     publicPath: '/xstats',
     description: 'Stats are pulled live from FlagMag.',
-    sections: [BANNER_SECTION, INTRO_SECTION, SEO_SECTION],
+    sections: [BANNER_SECTION, INTRO_SECTION, STATS_CALLOUT_SECTION, SEO_SECTION],
   },
   contact: {
     slug: 'contact',

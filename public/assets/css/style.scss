@@ -3140,7 +3140,7 @@ div>.table-wrap:nth-last-child(1) {
 	}
 
 	.banner-area {
-		background: url(../images/states-bg.jpg) right center no-repeat;
+		background: var(--stats-callout-bg, url(../images/states-bg.jpg)) right center no-repeat;
 		background-size: cover;
 		margin: 50px 0 0;
 		padding: 60px 30px;

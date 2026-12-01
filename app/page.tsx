@@ -4,6 +4,7 @@ import Footer from '@/components/Footer';
 import Link from 'next/link';
 import { readCmsData } from '@/lib/cms';
 import { isHomeSectionVisible, type HomeSectionId } from '@/lib/cms/homeSections';
+import { safeHref } from '@/lib/cms/safeUrl';
 import { getLiveVenues, getLiveCurrentSeasonGames, getLiveDefaultSeasonLeagues, getLiveStandings } from '@/lib/flagmag';
 
 export const dynamic = 'force-dynamic';
@@ -57,7 +58,7 @@ export default async function Home() {
                   <div className="banner-area">
                     <h2>{banner.title}</h2>
                     <h5>{banner.subtitle}</h5>
-                    <Link href={banner.ctaLink} className="btn btn-primary">{banner.ctaText}</Link>
+                    <Link href={safeHref(banner.ctaLink)} className="btn btn-primary">{banner.ctaText}</Link>
                   </div>
                 </div>
               </div>
@@ -185,7 +186,7 @@ export default async function Home() {
                 <img src={hp.stripBanner.image} alt="" />
             </div>
             <div className="button-area">
-                <Link href={hp.stripBanner.ctaLink} className="btn btn-primary">{hp.stripBanner.ctaText}</Link>
+                <Link href={safeHref(hp.stripBanner.ctaLink)} className="btn btn-primary">{hp.stripBanner.ctaText}</Link>
             </div>
         </section>
         )}
@@ -277,7 +278,7 @@ export default async function Home() {
                   );
                 })()}
                 <div className="text-center mt-3 mt-xl-5">
-                    <Link href={hp.featuredLocations.ctaLink} className="btn btn-primary">{hp.featuredLocations.ctaText}</Link>
+                    <Link href={safeHref(hp.featuredLocations.ctaLink)} className="btn btn-primary">{hp.featuredLocations.ctaText}</Link>
                 </div>
             </div>
         </section>
@@ -293,7 +294,7 @@ export default async function Home() {
                             <div className="heading-area">
                                 <h2>{hp.scoreboardSection.title}</h2>
                                 <p>{hp.scoreboardSection.description}</p>
-                                <Link href={hp.scoreboardSection.ctaLink} className="btn btn-primary">{hp.scoreboardSection.ctaText}</Link>
+                                <Link href={safeHref(hp.scoreboardSection.ctaLink)} className="btn btn-primary">{hp.scoreboardSection.ctaText}</Link>
                             </div>
                         </div>
                     </div>
@@ -356,7 +357,7 @@ export default async function Home() {
                                 ))}
                             </div>
                             {show('differenceCta') && (
-                            <Link href={hp.differenceSection.ctaLink} className="btn btn-primary">{hp.differenceSection.ctaText}</Link>
+                            <Link href={safeHref(hp.differenceSection.ctaLink)} className="btn btn-primary">{hp.differenceSection.ctaText}</Link>
                             )}
                         </div>
                     </div>
@@ -381,7 +382,7 @@ export default async function Home() {
                     ))}
                 </div>
                 {show('sponsorsCta') && (
-                <Link href={hp.sponsorsSection.ctaLink} className="btn btn-primary">{hp.sponsorsSection.ctaText}</Link>
+                <Link href={safeHref(hp.sponsorsSection.ctaLink)} className="btn btn-primary">{hp.sponsorsSection.ctaText}</Link>
                 )}
             </div>
         </section>
@@ -396,53 +397,19 @@ export default async function Home() {
                     <h2>{hp.newsSection.title}</h2>
                 </div>
                 <div className="row gy-4">
-                    <div className="col-sm-6 col-lg-3">
+                    {hp.newsSection.cards.map(card => (
+                    <div key={card.id} className="col-sm-6 col-lg-3">
                         <div className="news-wrap">
                             <div className="image-area">
-                                <img src="/assets/images/blog1.jpg" alt="" />
+                                {card.image && <img src={card.image} alt="" />}
                             </div>
                             <div className="content-area">
-                                <h4><a href="#">MENS LEAGUE - CASH COUNTIES XXI!</a></h4>
-                                <p>Cash counties xxi! Come join the longest running flag league in the us! 10 stated games! <a href="#">Read more</a></p>
+                                <h4><a href={safeHref(card.link)}>{card.title}</a></h4>
+                                <p>{card.text} <a href={safeHref(card.link)}>Read more</a></p>
                             </div>
                         </div>
                     </div>
-
-                    <div className="col-sm-6 col-lg-3">
-                        <div className="news-wrap">
-                            <div className="image-area">
-                                <img src="/assets/images/blog2.jpg" alt="" />
-                            </div>
-                            <div className="content-area">
-                                <h4><a href="#">SD Womens</a></h4>
-                                <p>Hello Ladies! Come join XFlagFootballs Saturday Women's league in North Park on a turf field! <a href="#">Read more</a></p>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div className="col-sm-6 col-lg-3">
-                        <div className="news-wrap">
-                            <div className="image-area">
-                                <img src="/assets/images/blog3.jpg" alt="" />
-                            </div>
-                            <div className="content-area">
-                                <h4><a href="#">MENS LEAGUE - CASH COUNTIES XXI!</a></h4>
-                                <p>Cash counties xxi! Come join the longest running flag league in the us! 10 stated games! <a href="#">Read more</a></p>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div className="col-sm-6 col-lg-3">
-                        <div className="news-wrap">
-                            <div className="image-area">
-                                <img src="/assets/images/blog4.jpg" alt="" />
-                            </div>
-                            <div className="content-area">
-                                <h4><a href="#">Women’s North Park</a></h4>
-                                <p>Cash counties xxi! Come join the longest running flag league in the us! 10 stated games! <a href="#">Read more</a></p>
-                            </div>
-                        </div>
-                    </div>
+                    ))}
                 </div>
             </div>
         </section>

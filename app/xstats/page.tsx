@@ -47,7 +47,7 @@ export default async function Xstats({
       <InnerPageBanner banner={page.banner} />
       <PageIntro intro={page.intro} />
 
-        <StatsClient initialLeagues={leagues} initialSeasonId={initialSeasonId} seasons={seasons} requestedYear={year} requestedSeason={season} requestedLeague={league} />
+        <StatsClient initialLeagues={leagues} initialSeasonId={initialSeasonId} seasons={seasons} requestedYear={year} requestedSeason={season} requestedLeague={league} statsCallout={page.statsCallout} />
 
       <Footer />
     </div>

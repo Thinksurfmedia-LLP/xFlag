@@ -3,87 +3,8 @@ import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import InnerPageBanner from '@/components/InnerPageBanner';
 import PageIntro from '@/components/PageIntro';
+import RulesBrowser from '@/components/rules/RulesBrowser';
 import { readPageData } from '@/lib/cms/pageStore';
-import { renderInline } from '@/lib/cms/inline';
-import type { RuleItem, Rulebook } from '@/lib/cms/pageTypes';
-
-function PdfDownload({ filename }: { filename: string }) {
-  const slug = filename.replace('.pdf', '');
-  return (
-    <a href={`/api/rules/pdf/${slug}`} download={filename} className="rules-download-btn">
-      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
-        <path d="M.5 9.9a.5.5 0 0 1 .5.5v2.5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-2.5a.5.5 0 0 1 1 0v2.5a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2v-2.5a.5.5 0 0 1 .5-.5z"/>
-        <path d="M7.646 11.854a.5.5 0 0 0 .708 0l3-3a.5.5 0 0 0-.708-.708L8.5 10.293V1.5a.5.5 0 0 0-1 0v8.793L5.354 8.146a.5.5 0 1 0-.708.708l3 3z"/>
-      </svg>
-      Download PDF
-    </a>
-  );
-}
-
-function RuleContentBlock({ block }: { block: RuleItem }) {
-  if (block.type === 'list') {
-    const ListTag = block.ordered ? 'ol' : 'ul';
-    return (
-      <ListTag style={block.indent ? { listStyleType: 'disc', marginLeft: '1.5rem' } : undefined}>
-        {block.items.map((item, i) => (
-          <li key={i}>{renderInline(item)}</li>
-        ))}
-      </ListTag>
-    );
-  }
-
-  if (block.type === 'text') {
-    return <p>{renderInline(block.value)}</p>;
-  }
-
-  return (
-    <table className="table table-bordered table-sm mt-2">
-      <thead className="table-dark">
-        <tr><th>Foul</th><th>Penalty</th></tr>
-      </thead>
-      <tbody>
-        {block.rows.map(([foul, penalty], i) => (
-          <tr key={i}><td>{renderInline(foul)}</td><td>{renderInline(penalty)}</td></tr>
-        ))}
-      </tbody>
-    </table>
-  );
-}
-
-// `idPrefix` keeps Bootstrap collapse ids unique when several accordions
-// share the page.
-function RulebookAccordion({ books, idPrefix }: { books: Rulebook[]; idPrefix: string }) {
-  const accordionId = `${idPrefix}Accordion`;
-  return (
-    <div className="accordion" id={accordionId}>
-      {books.map((book, idx) => {
-        const n = `${idPrefix}${idx + 1}`;
-        return (
-          <div className="accordion-item" key={book.filename}>
-            <h2 className="accordion-header" id={`heading-${n}`}>
-              <button className="accordion-button collapsed" type="button" suppressHydrationWarning data-bs-toggle="collapse" data-bs-target={`#collapse-${n}`} aria-expanded="false" aria-controls={`collapse-${n}`}>
-                {book.title}
-              </button>
-            </h2>
-            <div id={`collapse-${n}`} suppressHydrationWarning className="accordion-collapse collapse" aria-labelledby={`heading-${n}`} data-bs-parent={`#${accordionId}`}>
-              <div className="accordion-body">
-                {book.sections.map((section, sIdx) => (
-                  <div key={sIdx}>
-                    {section.heading && <h5>{section.heading}</h5>}
-                    {section.content.map((block, bIdx) => (
-                      <RuleContentBlock key={bIdx} block={block} />
-                    ))}
-                  </div>
-                ))}
-                <PdfDownload filename={`${book.filename}.pdf`} />
-              </div>
-            </div>
-          </div>
-        );
-      })}
-    </div>
-  );
-}
 
 // Saves revalidate instantly; this only bounds how long a DB-outage
 // fallback render can stay cached.
@@ -150,34 +71,73 @@ export default async function Rules() {
         box-shadow: none;
         outline: none;
       }
+      .rules-page-content .accordion .accordion-button:focus-visible {
+        outline: 3px solid #231f20;
+        outline-offset: 2px;
+        box-shadow: none;
+      }
       .rules-section-heading {
         margin-bottom: 24px;
+      }
+      .rules-search {
+        max-width: 560px;
+      }
+      .rules-search-label {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        margin: -1px;
+        padding: 0;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
+      }
+      .rules-search-input {
+        width: 100%;
+        padding: 12px 16px;
+        border: 2px solid #d9d9d9;
+        border-radius: 6px;
+        background: #fff;
+        color: #171717;
+        font-family: 'Inter', sans-serif;
+        font-size: 16px;
+        transition: border-color 0.2s ease, box-shadow 0.2s ease;
+      }
+      .rules-search-input::placeholder {
+        color: #7a7a7a;
+      }
+      .rules-search-input:hover {
+        border-color: #b3b3b3;
+      }
+      .rules-search-input:focus {
+        outline: none;
+        border-color: #c8102e;
+        box-shadow: 0 0 0 3px rgba(200, 16, 46, 0.18);
+      }
+      .rules-search-status {
+        margin: 12px 0 0;
+        font-family: 'Inter', sans-serif;
+        font-size: 14px;
+        color: #555;
+      }
+      .rules-page-content mark.search-hit {
+        background-color: #ffe27a;
+        color: inherit;
+        padding: 0 2px;
+        border-radius: 3px;
       }
     `}</style>
     <div className="wrapper">
       <Header />
       <InnerPageBanner banner={banner} />
       <PageIntro intro={intro} />
-      {rulebooks.length > 0 && (
-      <section className="section-padding bg-white text-dark rules-page-content" aria-labelledby={rulebooksSection.heading ? 'rules-heading' : undefined}>
-        <div className="container">
-          {rulebooksSection.heading && (
-            <h2 id="rules-heading" className="rules-section-heading">{rulebooksSection.heading}</h2>
-          )}
-          <RulebookAccordion books={rulebooks} idPrefix="rules" />
-        </div>
-      </section>
-      )}
-      {policies.length > 0 && (
-      <section className="section-padding bg-white text-dark rules-page-content pt-0" aria-labelledby={policiesSection.heading ? 'policies-heading' : undefined}>
-        <div className="container">
-          {policiesSection.heading && (
-            <h2 id="policies-heading" className="rules-section-heading">{policiesSection.heading}</h2>
-          )}
-          <RulebookAccordion books={policies} idPrefix="policies" />
-        </div>
-      </section>
-      )}
+      <RulesBrowser
+        rulebooks={rulebooks}
+        rulebooksHeading={rulebooksSection.heading}
+        policies={policies}
+        policiesHeading={policiesSection.heading}
+      />
       <Footer />
     </div>
     </>

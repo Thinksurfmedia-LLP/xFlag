@@ -2,7 +2,9 @@ import { NextRequest, NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { readCmsData, writeCmsData } from '@/lib/cms';
 import { verifyToken } from '@/lib/auth';
-import type { CmsData } from '@/lib/types';
+import { sanitizeHomepageData } from '@/lib/cms/homepageSanitize';
+
+const MAX_BODY_BYTES = 2 * 1024 * 1024;
 
 export async function GET() {
   const cms = await readCmsData();
@@ -15,10 +17,30 @@ export async function PUT(request: NextRequest) {
     return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
   }
 
-  const homepageData = await request.json() as CmsData['homepage'];
+  const raw = await request.text();
+  if (Buffer.byteLength(raw, 'utf8') > MAX_BODY_BYTES) {
+    return NextResponse.json({ success: false, error: 'Content too large.' }, { status: 413 });
+  }
+
+  let body: unknown;
+  try {
+    body = JSON.parse(raw);
+  } catch {
+    return NextResponse.json({ success: false, error: 'Invalid JSON.' }, { status: 400 });
+  }
+
+  const homepage = sanitizeHomepageData(body);
+  if (!homepage) {
+    return NextResponse.json({ success: false, error: 'Invalid homepage data.' }, { status: 400 });
+  }
   const cms = await readCmsData();
-  cms.homepage = homepageData;
-  await writeCmsData(cms);
+  cms.homepage = homepage;
+  try {
+    await writeCmsData(cms);
+  } catch (err) {
+    console.error('Failed to save CMS homepage:', err);
+    return NextResponse.json({ success: false, error: 'Failed to save changes.' }, { status: 500 });
+  }
   revalidatePath('/', 'layout');
 
   return NextResponse.json({ success: true });

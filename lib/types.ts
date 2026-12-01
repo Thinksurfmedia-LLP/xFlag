@@ -80,6 +80,14 @@ export interface Sponsor {
   image: string;
 }
 
+export interface NewsCard {
+  id: string;
+  image: string;
+  title: string;
+  text: string;
+  link: string;
+}
+
 export interface Testimonial {
   id: string;
   rating: number; // 1-5
@@ -157,6 +165,7 @@ export interface CmsData {
     };
     newsSection: {
       title: string;
+      cards: NewsCard[];
     };
     testimonialsSection: {
       title: string;

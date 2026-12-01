@@ -82,9 +82,23 @@ export function sanitizeRulebooks(value: Json, fallback: Rulebook[]): Rulebook[]
   return result;
 }
 
+// Object items are shaped by the first template item. Non-object entries are
+// dropped, and a missing id gets a positional fallback instead of the
+// template's id, so phantom copies of the template never reach the page.
+function sanitizeObjectItems(itemTemplate: Record<string, Json>, input: Json[]): Json[] {
+  return input
+    .slice(0, MAX_ITEMS)
+    .filter(isRecord)
+    .map((item, index) => {
+      const clean = sanitizeLike(itemTemplate, item) as Record<string, Json>;
+      const hasId = typeof item.id === 'string' && item.id.trim() !== '';
+      if ('id' in itemTemplate && !hasId) clean.id = `item-${index + 1}`;
+      return clean;
+    });
+}
+
 // Generic: mirror the structure of `template`, taking values from `input`
-// only where their type matches. Arrays of objects use the first template
-// item as the shape for every element.
+// only where their type matches.
 function sanitizeLike(template: Json, input: Json): Json {
   if (typeof template === 'string') return str(input, template);
   if (typeof template === 'boolean') return typeof input === 'boolean' ? input : template;
@@ -93,6 +107,7 @@ function sanitizeLike(template: Json, input: Json): Json {
     if (!Array.isArray(input)) return template;
     const itemTemplate = template[0];
     if (itemTemplate === undefined || typeof itemTemplate === 'string') return strArray(input);
+    if (isRecord(itemTemplate)) return sanitizeObjectItems(itemTemplate, input);
     return input.slice(0, MAX_ITEMS).map(item => sanitizeLike(itemTemplate, item));
   }
   if (isRecord(template)) {
