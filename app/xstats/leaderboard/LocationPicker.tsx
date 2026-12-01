@@ -1,6 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
+import { useScopedHref } from '@/components/youth/YouthScopeContext';
 
 interface LocationPickerProps {
   seasonId: string;
@@ -12,13 +13,14 @@ interface LocationPickerProps {
 // and survives reloads. Changing it navigates; the server refetches the stats.
 export default function LocationPicker({ seasonId, locations, selected }: LocationPickerProps) {
   const router = useRouter();
+  const scoped = useScopedHref();
 
   const handleChange = (event: React.ChangeEvent<HTMLSelectElement>) => {
     const params = new URLSearchParams();
     if (seasonId) params.set('season', seasonId);
     if (event.target.value) params.set('location', event.target.value);
     const query = params.toString();
-    router.push(query ? `/xstats/leaderboard?${query}` : '/xstats/leaderboard');
+    router.push(scoped(query ? `/xstats/leaderboard?${query}` : '/xstats/leaderboard'));
   };
 
   return (

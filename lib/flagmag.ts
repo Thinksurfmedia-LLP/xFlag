@@ -29,6 +29,13 @@ const FETCH_TIMEOUT_MS = 15000;
 const STATS_FETCH_TIMEOUT_MS = 20000;
 const withTimeout = (ms = FETCH_TIMEOUT_MS) => ({ signal: AbortSignal.timeout(ms) });
 
+// Optional ?category= (e.g. "Youth") for the lists that flagmag narrows by
+// category. Empty or missing means no filter.
+function categoryQuery(category?: string): string {
+  const trimmed = category?.trim();
+  return trimmed ? `&category=${encodeURIComponent(trimmed)}` : '';
+}
+
 // `next build` pre-renders the static (ISR) pages, which call flagmag. When the
 // API isn't running at build time (e.g. FLAGMAG_API_URL is a local dev server),
 // every call fails with ECONNREFUSED and dumps a stack trace. That's expected:
@@ -117,11 +124,11 @@ export async function getLiveSchedules() {
 // one season is ~400KB — under Next's 2MB fetch-cache limit, so it can use
 // the normal 30s cache and repeat visits don't wait on flagmag at all.
 const SEASON_ID_PATTERN = /^[a-f0-9]{24}$/i;
-export async function getLiveSeasonSchedules(seasonId: string) {
+export async function getLiveSeasonSchedules(seasonId: string, category?: string) {
   const season = SEASON_ID_PATTERN.test(seasonId) ? seasonId : 'default';
   try {
     const res = await fetch(
-      `${API_URL}/organizations/${ORG_SLUG}/games?season=${season}`,
+      `${API_URL}/organizations/${ORG_SLUG}/games?season=${season}${categoryQuery(category)}`,
       // A season not yet cached is a straight DB query on flagmag (~10s on its
       // slow Atlas link) — same allowance as the stats endpoints.
       { ...CACHE, ...withTimeout(STATS_FETCH_TIMEOUT_MS) }
@@ -193,9 +200,9 @@ export async function getLiveLeague(leagueSlug: string) {
 
 // The default season's leagues — the results ticker's whole need. It renders
 // in the Header on every page, so it must not pull every league ever.
-export async function getLiveDefaultSeasonLeagues() {
+export async function getLiveDefaultSeasonLeagues(category?: string) {
   try {
-    const res = await fetch(`${API_URL}/organizations/${ORG_SLUG}/leagues?season=default`, { ...CACHE, ...withTimeout() });
+    const res = await fetch(`${API_URL}/organizations/${ORG_SLUG}/leagues?season=default${categoryQuery(category)}`, { ...CACHE, ...withTimeout() });
     const data = await res.json();
     return data.success ? data.data : [];
   } catch (error) {
@@ -211,11 +218,11 @@ export async function getLiveDefaultSeasonLeagues() {
 // "default" there and answers anything else with every league ever (~900,
 // ~630KB) — so the result is always narrowed to the season here, and the
 // request shrinks by itself once flagmag supports season ids.
-export async function getLiveSeasonLeagues(seasonId: string, isDefault = false) {
+export async function getLiveSeasonLeagues(seasonId: string, isDefault = false, category?: string) {
   if (!SEASON_ID_PATTERN.test(seasonId)) return [];
   const season = isDefault ? 'default' : seasonId;
   try {
-    const res = await fetch(`${API_URL}/organizations/${ORG_SLUG}/leagues?season=${season}`, { ...CACHE, ...withTimeout() });
+    const res = await fetch(`${API_URL}/organizations/${ORG_SLUG}/leagues?season=${season}${categoryQuery(category)}`, { ...CACHE, ...withTimeout() });
     const data = await res.json();
     return data.success ? data.data.filter((l: any) => String(l.season?._id) === seasonId) : [];
   } catch (error) {
