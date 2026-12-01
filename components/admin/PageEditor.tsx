@@ -57,10 +57,11 @@ interface SectionPanelProps {
   slug: PageSlug;
   section: SectionDef;
   value: SectionValue;
-  onChange: (value: SectionValue) => void;
+  onFieldChange: (key: string, value: unknown) => void;
+  onEnabledChange: (enabled: boolean) => void;
 }
 
-function SectionPanel({ slug, section, value, onChange }: SectionPanelProps) {
+function SectionPanel({ slug, section, value, onFieldChange, onEnabledChange }: SectionPanelProps) {
   return (
     <div className="cms-panel">
       <div className="cms-panel-header">
@@ -69,7 +70,7 @@ function SectionPanel({ slug, section, value, onChange }: SectionPanelProps) {
           {section.description && <p>{section.description}</p>}
         </div>
         {section.canHide && (
-          <VisibilitySwitch checked={value.enabled} onChange={enabled => onChange({ ...value, enabled })} />
+          <VisibilitySwitch checked={value.enabled} onChange={onEnabledChange} />
         )}
       </div>
       <div className={`cms-panel-body${value.enabled ? '' : ' is-hidden'}`}>
@@ -79,7 +80,7 @@ function SectionPanel({ slug, section, value, onChange }: SectionPanelProps) {
             field={field}
             value={value[field.key]}
             uploadKey={`${slug}-${section.id}-${field.key}`}
-            onChange={v => onChange({ ...value, [field.key]: v })}
+            onChange={v => onFieldChange(field.key, v)}
           />
         ))}
       </div>
@@ -95,6 +96,15 @@ export default function PageEditor({ slug }: PageEditorProps) {
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<Message | null>(null);
   const [activeTab, setActiveTab] = useState(def.sections[0].id);
+
+  // Applies a change to the latest state (functional update), so async
+  // callbacks such as image uploads never overwrite edits made in the meantime.
+  function updateSection(sectionId: string, patch: Partial<SectionValue>) {
+    setData(prev => {
+      if (!prev || !prev[sectionId]) return prev;
+      return { ...prev, [sectionId]: { ...prev[sectionId], ...patch } };
+    });
+  }
 
   const isDirty = useMemo(() => data !== null && JSON.stringify(data) !== savedJson, [data, savedJson]);
 
@@ -197,7 +207,8 @@ export default function PageEditor({ slug }: PageEditorProps) {
               slug={slug}
               section={active}
               value={data[active.id]}
-              onChange={v => setData({ ...data, [active.id]: v })}
+              onFieldChange={(key, v) => updateSection(active.id, { [key]: v })}
+              onEnabledChange={enabled => updateSection(active.id, { enabled })}
             />
           )}
           </div>
