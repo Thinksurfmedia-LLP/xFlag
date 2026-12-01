@@ -1,47 +1,65 @@
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import Link from 'next/link';
-import { getLiveSeasonLeaderboard, getLiveSeasons } from '@/lib/flagmag';
+import {
+  getLiveSeasonLeaderboard,
+  getLiveSeasonLocations,
+  getLiveSeasons,
+  type SeasonLeaderboardFilters,
+} from '@/lib/flagmag';
 import LeaderboardClient from './LeaderboardClient';
+import LocationPicker from './LocationPicker';
 import { seasonUrlParts, xstatsHref } from '@/lib/xstatsNav';
 
 export const dynamic = 'force-dynamic';
 
+const STAT_TYPES = ['passing', 'receiving', 'rushing', 'defensive'] as const;
+
+// Fires the four stat-type fetches for one season in parallel.
+async function fetchSeasonStats(seasonId: string, filters: SeasonLeaderboardFilters) {
+  const [passing, receiving, rushing, defensive] = await Promise.all(
+    STAT_TYPES.map(statType => getLiveSeasonLeaderboard(seasonId, statType, filters))
+  );
+  return { passing, receiving, rushing, defensive };
+}
+
 export default async function LeaderboardPage({
   searchParams,
 }: {
-  searchParams: { season?: string };
+  searchParams: Promise<{ season?: string; location?: string }>;
 }) {
   const sParams = await searchParams;
   const urlSeasonId = sParams.season || '';
+  const location = (sParams.location || '').trim();
 
-  // When the season is already in the URL, fire all 5 fetches simultaneously.
+  // When the season is already in the URL, fire all fetches simultaneously.
   // When it isn't, we need seasons first to resolve the default, then fetch stats.
   let seasons: any[];
-  let passingStats: any[], receivingStats: any[], rushingStats: any[], defenseStats: any[];
+  let seasonId: string;
+  let stats: Awaited<ReturnType<typeof fetchSeasonStats>>;
+  let locations: string[];
 
   if (urlSeasonId) {
-    [seasons, passingStats, receivingStats, rushingStats, defenseStats] = await Promise.all([
+    [seasons, stats, locations] = await Promise.all([
       getLiveSeasons(),
-      getLiveSeasonLeaderboard(urlSeasonId, 'passing'),
-      getLiveSeasonLeaderboard(urlSeasonId, 'receiving'),
-      getLiveSeasonLeaderboard(urlSeasonId, 'rushing'),
-      getLiveSeasonLeaderboard(urlSeasonId, 'defensive'),
+      fetchSeasonStats(urlSeasonId, { location }),
+      getLiveSeasonLocations(urlSeasonId),
     ]);
+    seasonId = urlSeasonId;
   } else {
     seasons = await getLiveSeasons();
     const defaultSeason = seasons.find((s: any) => s.isDefault) || seasons[0];
-    const defaultId = defaultSeason?._id || '';
-    [passingStats, receivingStats, rushingStats, defenseStats] = await Promise.all([
-      getLiveSeasonLeaderboard(defaultId, 'passing'),
-      getLiveSeasonLeaderboard(defaultId, 'receiving'),
-      getLiveSeasonLeaderboard(defaultId, 'rushing'),
-      getLiveSeasonLeaderboard(defaultId, 'defensive'),
+    seasonId = defaultSeason?._id || '';
+    [stats, locations] = await Promise.all([
+      fetchSeasonStats(seasonId, { location }),
+      getLiveSeasonLocations(seasonId),
     ]);
   }
 
-  const seasonId = urlSeasonId || seasons.find((s: any) => s.isDefault)?._id || seasons[0]?._id || '';
-  const seasonObj = seasons.find((s: any) => s._id === seasonId || String(s._id) === seasonId);
+  const { passing: passingStats, receiving: receivingStats, rushing: rushingStats, defensive: defenseStats } = stats;
+
+  const resolvedSeasonId = seasonId || seasons.find((s: any) => s.isDefault)?._id || seasons[0]?._id || '';
+  const seasonObj = seasons.find((s: any) => s._id === resolvedSeasonId || String(s._id) === resolvedSeasonId);
   const seasonName = seasonObj?.name || 'Season';
   // Back to the picker with this season still selected.
   const backToXstats = xstatsHref(seasonUrlParts(seasonObj?.name));
@@ -92,6 +110,14 @@ export default async function LeaderboardPage({
               <img style={{ maxWidth: '40px' }} src="/assets/images/back-icon.png" alt="" />
             </Link>
           </div>
+
+          {locations.length > 0 && (
+            <LocationPicker
+              seasonId={resolvedSeasonId}
+              locations={locations}
+              selected={location}
+            />
+          )}
 
           <LeaderboardClient
             passingStats={passingStats}

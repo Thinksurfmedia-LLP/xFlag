@@ -228,10 +228,13 @@ export async function getLiveSeasonLeagues(seasonId: string, isDefault = false) 
 // `showOnSignup` is an opt-in toggle organizers set per-league on flagmag,
 // so this deliberately narrows past what the other league lookups return
 // (e.g. the schedules page, which wants a season's leagues regardless of that flag).
-export async function getLiveSignupLeagues() {
+export async function getLiveSignupLeagues(category?: string) {
   try {
+    const params = new URLSearchParams({ type: 'active', showOnSignup: 'true' });
+    const trimmedCategory = category?.trim();
+    if (trimmedCategory) params.set('category', trimmedCategory);
     const res = await fetch(
-      `${API_URL}/organizations/${ORG_SLUG}/leagues?type=active&showOnSignup=true`,
+      `${API_URL}/organizations/${ORG_SLUG}/leagues?${params.toString()}`,
       { ...CACHE, ...withTimeout() }
     );
     const data = await res.json();
@@ -256,16 +259,50 @@ export async function getLiveLeagueLeaderboard(leagueSlug: string, statType: str
   }
 }
 
-export async function getLiveSeasonLeaderboard(seasonId: string, statType: string) {
+export interface SeasonLeaderboardFilters {
+  location?: string;
+  category?: string;
+}
+
+export async function getLiveSeasonLeaderboard(
+  seasonId: string,
+  statType: string,
+  filters: SeasonLeaderboardFilters = {}
+) {
   try {
+    const params = new URLSearchParams({ seasons: seasonId, statType });
+    const location = filters.location?.trim();
+    const category = filters.category?.trim();
+    if (location) params.set('location', location);
+    if (category) params.set('category', category);
     const res = await fetch(
-      `${API_URL}/organizations/${ORG_SLUG}/seasons/leaderboard?seasons=${encodeURIComponent(seasonId)}&statType=${encodeURIComponent(statType)}`,
+      `${API_URL}/organizations/${ORG_SLUG}/seasons/leaderboard?${params.toString()}`,
       { ...LIVE_STATS_CACHE, ...withTimeout(STATS_FETCH_TIMEOUT_MS) }
     );
     const data = await res.json();
     return data.players || [];
   } catch (error) {
     logFetchError(`Failed to fetch leaderboard (${statType}):`, error);
+    return [];
+  }
+}
+
+// Locations that have games in the given seasons, for the leaderboard picker.
+// Any failure or unexpected shape resolves to [] so the picker is simply hidden.
+export async function getLiveSeasonLocations(seasonId: string): Promise<string[]> {
+  try {
+    const res = await fetch(
+      `${API_URL}/organizations/${ORG_SLUG}/seasons/locations?seasons=${encodeURIComponent(seasonId)}`,
+      { ...LIVE_STATS_CACHE, ...withTimeout() }
+    );
+    const data = await res.json();
+    if (!data?.success || !Array.isArray(data.data)) return [];
+    return data.data
+      .map((item: unknown) => (typeof item === 'string' ? item : (item as { name?: unknown })?.name))
+      .filter((name: unknown): name is string => typeof name === 'string' && name.trim() !== '')
+      .map((name: string) => name.trim());
+  } catch (error) {
+    logFetchError('Failed to fetch leaderboard locations:', error);
     return [];
   }
 }

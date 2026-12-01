@@ -5,6 +5,9 @@ import ResultsTicker from './ResultsTicker';
 // CMS links use "#" (or nothing) for "no page of its own".
 const isRealHref = (href?: string) => Boolean(href && href !== '#');
 
+// Youth registration reuses the /signup checkout, filtered to youth leagues.
+const YOUTH_SIGNUP_HREF = '/signup?category=Youth';
+
 export default async function Header() {
   const cms = await readCmsData();
   const { logo1, logo2, navLinks, ctaButtons, socialLinks } = cms.header;
@@ -30,6 +33,11 @@ export default async function Header() {
                               payment flow, not marketing copy. */}
                           <Link href="/signup" className="btn btn-primary book-btn">
                               REGISTER NOW
+                          </Link>
+                          {/* Youth signups share the /signup flow, filtered by category.
+                              Swap to the youth subdomain once it is live. */}
+                          <Link href={YOUTH_SIGNUP_HREF} className="btn btn-info-primary">
+                              Youth
                           </Link>
                           {ctaButtons.map(btn => (
                             <Link
@@ -148,6 +156,7 @@ export default async function Header() {
 
                               <div className="header-btn-col for-mobile">
                                   <Link href="/signup" className="btn btn-primary">REGISTER NOW</Link>
+                                  <Link href={YOUTH_SIGNUP_HREF} className="btn btn-info-primary">Youth</Link>
                                   {ctaButtons.map(btn => (
                                     <Link key={btn.id} href={btn.href} className="btn btn-info-primary">{btn.label}</Link>
                                   ))}
