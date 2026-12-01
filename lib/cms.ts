@@ -172,6 +172,12 @@ const DEFAULT_CMS: CmsData = {
     },
     newsSection: {
       title: 'League News and Updates',
+      cards: [
+        { id: 'news-1', image: '/assets/images/blog1.jpg', title: 'MENS LEAGUE - CASH COUNTIES XXI!', text: 'Cash counties xxi! Come join the longest running flag league in the us! 10 stated games!', link: '#' },
+        { id: 'news-2', image: '/assets/images/blog2.jpg', title: 'SD Womens', text: "Hello Ladies! Come join XFlagFootballs Saturday Women's league in North Park on a turf field!", link: '#' },
+        { id: 'news-3', image: '/assets/images/blog3.jpg', title: 'MENS LEAGUE - CASH COUNTIES XXI!', text: 'Cash counties xxi! Come join the longest running flag league in the us! 10 stated games!', link: '#' },
+        { id: 'news-4', image: '/assets/images/blog4.jpg', title: 'Women’s North Park', text: 'Cash counties xxi! Come join the longest running flag league in the us! 10 stated games!', link: '#' },
+      ],
     },
     testimonialsSection: {
       title: 'What Our Players Say',
@@ -183,6 +189,19 @@ const DEFAULT_CMS: CmsData = {
   },
 };
 
+export const DEFAULT_HOMEPAGE = DEFAULT_CMS.homepage as NonNullable<CmsData['homepage']>;
+
+// Documents saved before a homepage section gained fields (e.g. news cards)
+// still load with the new defaults filled in, so the page never breaks.
+function withHomepageDefaults(stored: CmsData['homepage'] | undefined): NonNullable<CmsData['homepage']> {
+  if (!stored) return DEFAULT_HOMEPAGE;
+  return {
+    ...DEFAULT_HOMEPAGE,
+    ...stored,
+    newsSection: { ...DEFAULT_HOMEPAGE.newsSection, ...stored.newsSection },
+  };
+}
+
 export async function readCmsData(): Promise<CmsData> {
   try {
     await dbConnect();
@@ -192,7 +211,7 @@ export async function readCmsData(): Promise<CmsData> {
       return {
         header: parsed.header || DEFAULT_CMS.header,
         footer: parsed.footer || DEFAULT_CMS.footer,
-        homepage: parsed.homepage || DEFAULT_CMS.homepage,
+        homepage: withHomepageDefaults(parsed.homepage),
       } as CmsData;
     }
     return DEFAULT_CMS;

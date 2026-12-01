@@ -4,6 +4,7 @@ import Footer from '@/components/Footer';
 import Link from 'next/link';
 import { readCmsData } from '@/lib/cms';
 import { isHomeSectionVisible, type HomeSectionId } from '@/lib/cms/homeSections';
+import { safeHref } from '@/lib/cms/safeUrl';
 import { getLiveVenues, getLiveCurrentSeasonGames, getLiveDefaultSeasonLeagues, getLiveStandings } from '@/lib/flagmag';
 
 export const dynamic = 'force-dynamic';
@@ -396,53 +397,19 @@ export default async function Home() {
                     <h2>{hp.newsSection.title}</h2>
                 </div>
                 <div className="row gy-4">
-                    <div className="col-sm-6 col-lg-3">
+                    {hp.newsSection.cards.map(card => (
+                    <div key={card.id} className="col-sm-6 col-lg-3">
                         <div className="news-wrap">
                             <div className="image-area">
-                                <img src="/assets/images/blog1.jpg" alt="" />
+                                {card.image && <img src={card.image} alt="" />}
                             </div>
                             <div className="content-area">
-                                <h4><a href="#">MENS LEAGUE - CASH COUNTIES XXI!</a></h4>
-                                <p>Cash counties xxi! Come join the longest running flag league in the us! 10 stated games! <a href="#">Read more</a></p>
+                                <h4><a href={safeHref(card.link)}>{card.title}</a></h4>
+                                <p>{card.text} <a href={safeHref(card.link)}>Read more</a></p>
                             </div>
                         </div>
                     </div>
-
-                    <div className="col-sm-6 col-lg-3">
-                        <div className="news-wrap">
-                            <div className="image-area">
-                                <img src="/assets/images/blog2.jpg" alt="" />
-                            </div>
-                            <div className="content-area">
-                                <h4><a href="#">SD Womens</a></h4>
-                                <p>Hello Ladies! Come join XFlagFootballs Saturday Women's league in North Park on a turf field! <a href="#">Read more</a></p>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div className="col-sm-6 col-lg-3">
-                        <div className="news-wrap">
-                            <div className="image-area">
-                                <img src="/assets/images/blog3.jpg" alt="" />
-                            </div>
-                            <div className="content-area">
-                                <h4><a href="#">MENS LEAGUE - CASH COUNTIES XXI!</a></h4>
-                                <p>Cash counties xxi! Come join the longest running flag league in the us! 10 stated games! <a href="#">Read more</a></p>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div className="col-sm-6 col-lg-3">
-                        <div className="news-wrap">
-                            <div className="image-area">
-                                <img src="/assets/images/blog4.jpg" alt="" />
-                            </div>
-                            <div className="content-area">
-                                <h4><a href="#">Women’s North Park</a></h4>
-                                <p>Cash counties xxi! Come join the longest running flag league in the us! 10 stated games! <a href="#">Read more</a></p>
-                            </div>
-                        </div>
-                    </div>
+                    ))}
                 </div>
             </div>
         </section>

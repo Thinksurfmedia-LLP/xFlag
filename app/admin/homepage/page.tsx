@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
-import type { CmsData } from '@/lib/types';
+import type { CmsData, NewsCard } from '@/lib/types';
 import { isHomeSectionVisible, type HomeSectionId } from '@/lib/cms/homeSections';
 import VisibilitySwitch from '@/components/admin/VisibilitySwitch';
 
@@ -25,7 +25,7 @@ const TABS: HomeTab[] = [
   { id: 'scoreboard', label: 'Scoreboard', title: 'League Scoreboard', description: 'Intro text beside the live standings table.' },
   { id: 'difference', label: 'Difference', title: 'The Difference We Deliver', description: 'Feature list with icons.', cta: { id: 'differenceCta', label: '"Read More" button' } },
   { id: 'sponsors', label: 'Sponsors', title: 'Sponsors', description: 'Sponsor logo carousel.', cta: { id: 'sponsorsCta', label: '"Want to Sponsor?" button' } },
-  { id: 'news', label: 'News', title: 'League News and Updates', description: 'News cards. The cards currently show sample content; only the title is editable.' },
+  { id: 'news', label: 'News', title: 'League News and Updates', description: 'Heading and news cards shown under the homepage banner.' },
   { id: 'testimonials', label: 'Testimonials', title: 'What Our Players Say', description: 'Player quotes carousel.' },
 ];
 
@@ -93,6 +93,13 @@ export default function HomepageAdminPage() {
 
   if (loading) return <div className="cms-page-loading">Loading…</div>;
   if (!data) return <div className="cms-alert cms-alert-error">Failed to load data.</div>;
+
+  // Immutable update of one news card; the array is copied, never mutated.
+  function updateNewsCard(index: number, patch: Partial<NewsCard>) {
+    if (!data) return;
+    const cards = data.newsSection.cards.map((card, i) => (i === index ? { ...card, ...patch } : card));
+    setData({ ...data, newsSection: { ...data.newsSection, cards } });
+  }
 
 
   return (
@@ -302,10 +309,48 @@ export default function HomepageAdminPage() {
         {/* NEWS */}
         {activeTab === 'news' && (
           <div className="cms-section">
-            <div className="cms-card p-4" style={{maxWidth: 640}}>
+            <div className="cms-card p-4 mb-4" style={{maxWidth: 640}}>
               <div className="cms-form-group">
                 <label>Section title</label>
                 <input type="text" className="cms-input" value={data.newsSection.title} onChange={e => setData({...data, newsSection: {...data.newsSection, title: e.target.value}})} />
+              </div>
+            </div>
+            <div className="cms-grid">
+              {data.newsSection.cards.map((card, idx) => (
+                <div key={card.id} className="cms-card">
+                  <div className="cms-card-header">
+                    <h6>Card {idx + 1}</h6>
+                    <button className="cms-btn-icon cms-btn-danger" onClick={() => {
+                      const cards = data.newsSection.cards.filter((_, i) => i !== idx);
+                      setData({...data, newsSection: {...data.newsSection, cards}});
+                    }}>✕</button>
+                  </div>
+                  <div className="cms-card-body">
+                    <ImageUpload
+                      src={card.image}
+                      status={uploadStatus[`news-${card.id}`]}
+                      onUpload={(f) => handleUpload(`news-${card.id}`, f, (path) => updateNewsCard(idx, { image: path }))}
+                    />
+                    <div className="cms-form-group mt-3">
+                      <label>Title</label>
+                      <input type="text" className="cms-input" value={card.title} onChange={e => updateNewsCard(idx, { title: e.target.value })} />
+                    </div>
+                    <div className="cms-form-group">
+                      <label>Text</label>
+                      <textarea className="cms-input" value={card.text} onChange={e => updateNewsCard(idx, { text: e.target.value })} />
+                    </div>
+                    <div className="cms-form-group">
+                      <label>Link</label>
+                      <input type="text" className="cms-input" value={card.link} onChange={e => updateNewsCard(idx, { link: e.target.value })} />
+                    </div>
+                  </div>
+                </div>
+              ))}
+              <div className="cms-card cms-add-card" onClick={() => {
+                const card = { id: 'news-' + Date.now(), image: '', title: 'New article', text: '', link: '#' };
+                setData({...data, newsSection: {...data.newsSection, cards: [...data.newsSection.cards, card]}});
+              }}>
+                <span>+ Add Card</span>
               </div>
             </div>
           </div>

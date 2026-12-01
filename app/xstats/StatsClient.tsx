@@ -3,6 +3,8 @@
 import { useState, useMemo, useEffect, useRef } from 'react';
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
+import type { StatsCalloutSection } from '@/lib/cms/pageTypes';
+import { cssImageUrl, safeHref } from '@/lib/cms/safeUrl';
 import { leagueLocation } from '@/lib/xstatsNav';
 import {
   availableYears as yearsOf,
@@ -27,9 +29,11 @@ interface StatsClientProps {
   requestedSeason?: string;
   // From ?league= — the card to show as selected (set when a card is clicked).
   requestedLeague?: string;
+  // CMS-managed "Advanced Stats info" block under the league list.
+  statsCallout: StatsCalloutSection;
 }
 
-export default function StatsClient({ initialLeagues, initialSeasonId, seasons, ...fromServer }: StatsClientProps) {
+export default function StatsClient({ initialLeagues, initialSeasonId, seasons, statsCallout, ...fromServer }: StatsClientProps) {
   // Back navigation re-renders from the router cache, whose server props
   // predate the replaceState below — the live URL is the source of truth.
   const searchParams = useSearchParams();
@@ -195,16 +199,21 @@ export default function StatsClient({ initialLeagues, initialSeasonId, seasons, 
           </div>
         )}
 
-        <div className="banner-area">
+        {statsCallout.enabled && (
+        <div
+          className="banner-area"
+          style={statsCallout.backgroundImage ? { backgroundImage: cssImageUrl(statsCallout.backgroundImage) } : undefined}
+        >
           <div className="mob">
             <img src="/assets/images/states-mob-img.jpg" alt="" />
           </div>
           <div className="content-area">
-            <h2>Advanced Stats info</h2>
-            <p>Join the advanced stats program comparing overall performances of players and teams.</p>
-            <a href="#" className="btn btn-primary">subscribe now</a>
+            <h2>{statsCallout.title}</h2>
+            <p>{statsCallout.body}</p>
+            <a href={safeHref(statsCallout.ctaLink)} className="btn btn-primary">{statsCallout.ctaLabel}</a>
           </div>
         </div>
+        )}
 
       </div>
     </section>

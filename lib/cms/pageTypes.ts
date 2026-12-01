@@ -68,12 +68,20 @@ export interface ContactFormSection extends SectionBase {
   description: string;
 }
 
+export interface StatsCalloutSection extends SectionBase {
+  title: string;
+  body: string;
+  ctaLabel: string;
+  ctaLink: string;
+  backgroundImage: string;
+}
+
 export interface PagesData {
   'about-us': { seo: SeoSection; banner: BannerSection; content: AboutContentSection };
   rules: { seo: SeoSection; banner: BannerSection; intro: IntroSection; rulebooks: RulebooksSection; policies: RulebooksSection };
   locations: { seo: SeoSection; banner: BannerSection; intro: IntroSection; listing: LocationsListingSection };
   schedules: { seo: SeoSection; banner: BannerSection; intro: IntroSection };
-  xstats: { seo: SeoSection; banner: BannerSection; intro: IntroSection };
+  xstats: { seo: SeoSection; banner: BannerSection; intro: IntroSection; statsCallout: StatsCalloutSection };
   contact: { seo: SeoSection; banner: BannerSection; contactInfo: ContactInfoSection; form: ContactFormSection };
 }
 

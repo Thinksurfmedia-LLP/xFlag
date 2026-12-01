@@ -57,6 +57,14 @@ export const PAGE_DEFAULTS: PagesData = {
     seo: seo('XStats | XFlag Football', 'Standings, leaderboards and player stats for XFlag Football leagues.'),
     banner: banner('Xstats'),
     intro: emptyIntro(),
+    statsCallout: {
+      enabled: true,
+      title: 'Advanced Stats info',
+      body: 'Join the advanced stats program comparing overall performances of players and teams.',
+      ctaLabel: 'subscribe now',
+      ctaLink: '#',
+      backgroundImage: '/assets/images/states-bg.jpg',
+    },
   },
   contact: {
     seo: seo('Contact Us | XFlag Football', 'Get in touch with XFlag Football.'),

@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react';
+import { SAFE_HREF_RE } from './safeUrl';
 
 // Tiny inline formatter for CMS text: **bold** and [label](url).
 // Only safe URL schemes are turned into links; anything else renders as text.
 const TOKEN_RE = /\*\*(.+?)\*\*|\[([^\]]+)\]\(([^)\s]+)\)/g;
-const SAFE_HREF_RE = /^(https?:\/\/|mailto:|tel:|\/(?!\/)|#)/i;
 
 export function renderInline(text: string): ReactNode {
   const nodes: ReactNode[] = [];
