@@ -28,6 +28,13 @@ const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
       { href: '/admin/pages/schedules', label: PAGE_REGISTRY.schedules.label, icon: '▦' },
       { href: '/admin/pages/xstats', label: PAGE_REGISTRY.xstats.label, icon: '▤' },
       { href: '/admin/pages/contact', label: PAGE_REGISTRY.contact.label, icon: '✉' },
+      { href: '/admin/pages/national-tournaments', label: PAGE_REGISTRY['national-tournaments'].label, icon: '★' },
+    ],
+  },
+  {
+    title: 'CONTENT',
+    items: [
+      { href: '/admin/news', label: 'News', icon: '✎' },
     ],
   },
 ];

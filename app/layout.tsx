@@ -4,6 +4,8 @@ import Script from "next/script";
 import ScriptReinit from "./ScriptReinit";
 
 export const metadata: Metadata = {
+  // Resolves relative og:image paths (e.g. news article images) to full URLs.
+  metadataBase: new URL("https://www.xflagfootball.com"),
   title: "XFlag Football",
   description: "Experience the Power & Passion of FLAG FOOTBALL",
   openGraph: {

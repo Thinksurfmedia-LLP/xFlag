@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { PAGE_REGISTRY, type FieldDef, type SectionDef } from '@/lib/cms/pageRegistry';
 import type { PageSlug, Rulebook } from '@/lib/cms/pageTypes';
+import CardsField, { type CardItem } from './CardsField';
 import ImageField from './ImageField';
 import ParagraphsField from './ParagraphsField';
 import RulebooksEditor from './RulebooksEditor';
@@ -16,14 +17,21 @@ interface PageEditorProps {
   slug: PageSlug;
 }
 
+type FieldUpdater = (prev: unknown) => unknown;
+
 interface FieldEditorProps {
   field: FieldDef;
   value: unknown;
   uploadKey: string;
   onChange: (value: unknown) => void;
+  onUpdate: (update: FieldUpdater) => void;
 }
 
-function FieldEditor({ field, value, uploadKey, onChange }: FieldEditorProps) {
+function asCardItems(value: unknown): CardItem[] {
+  return Array.isArray(value) ? (value as CardItem[]) : [];
+}
+
+function FieldEditor({ field, value, uploadKey, onChange, onUpdate }: FieldEditorProps) {
   const id = `field-${uploadKey}`;
   let control: React.ReactNode;
   switch (field.type) {
@@ -42,6 +50,18 @@ function FieldEditor({ field, value, uploadKey, onChange }: FieldEditorProps) {
     case 'rulebooks':
       control = <RulebooksEditor value={Array.isArray(value) ? (value as Rulebook[]) : []} onChange={onChange} />;
       break;
+    case 'cards':
+      control = (
+        <CardsField
+          value={asCardItems(value)}
+          itemFields={field.itemFields ?? []}
+          itemLabel={field.itemLabel ?? 'Item'}
+          newItem={field.newItem ?? {}}
+          uploadKey={uploadKey}
+          onChange={update => onUpdate(prev => update(asCardItems(prev)))}
+        />
+      );
+      break;
   }
   const labelFor = field.type === 'text' || field.type === 'textarea' ? id : undefined;
   return (
@@ -58,10 +78,11 @@ interface SectionPanelProps {
   section: SectionDef;
   value: SectionValue;
   onFieldChange: (key: string, value: unknown) => void;
+  onFieldUpdate: (key: string, update: FieldUpdater) => void;
   onEnabledChange: (enabled: boolean) => void;
 }
 
-function SectionPanel({ slug, section, value, onFieldChange, onEnabledChange }: SectionPanelProps) {
+function SectionPanel({ slug, section, value, onFieldChange, onFieldUpdate, onEnabledChange }: SectionPanelProps) {
   return (
     <div className="cms-panel">
       <div className="cms-panel-header">
@@ -81,6 +102,7 @@ function SectionPanel({ slug, section, value, onFieldChange, onEnabledChange }: 
             value={value[field.key]}
             uploadKey={`${slug}-${section.id}-${field.key}`}
             onChange={v => onFieldChange(field.key, v)}
+            onUpdate={update => onFieldUpdate(field.key, update)}
           />
         ))}
       </div>
@@ -103,6 +125,15 @@ export default function PageEditor({ slug }: PageEditorProps) {
     setData(prev => {
       if (!prev || !prev[sectionId]) return prev;
       return { ...prev, [sectionId]: { ...prev[sectionId], ...patch } };
+    });
+  }
+
+  // Like updateSection, but computes the field's new value from its latest one.
+  function updateField(sectionId: string, key: string, update: FieldUpdater) {
+    setData(prev => {
+      if (!prev || !prev[sectionId]) return prev;
+      const section = prev[sectionId];
+      return { ...prev, [sectionId]: { ...section, [key]: update(section[key]) } };
     });
   }
 
@@ -208,6 +239,7 @@ export default function PageEditor({ slug }: PageEditorProps) {
               section={active}
               value={data[active.id]}
               onFieldChange={(key, v) => updateSection(active.id, { [key]: v })}
+              onFieldUpdate={(key, update) => updateField(active.id, key, update)}
               onEnabledChange={enabled => updateSection(active.id, { enabled })}
             />
           )}
