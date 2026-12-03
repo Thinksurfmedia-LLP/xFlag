@@ -3597,4 +3597,22 @@ footer .copyright-area ul li a:hover {
     grid-template-columns: 1fr;
   }
 }
+/* Small desktops: three header buttons + the wordmark must stay on one row. */
+@media (min-width: 992px) and (max-width: 1199px) {
+  header .top-header .right-area .header-btn-col {
+    gap: 8px;
+  }
+  header .top-header .right-area .header-btn-col .btn {
+    font-size: 0.75rem;
+    padding: 10px 8px;
+    white-space: nowrap;
+  }
+  header .top-header .logo,
+  header .top-header .logo img + img {
+    min-width: 0;
+  }
+  header .top-header .logo img + img {
+    max-width: 360px;
+  }
+}
 /*# sourceMappingURL=style.css.map */

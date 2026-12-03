@@ -66,6 +66,10 @@ export interface FeaturedLocation {
   address: string;
   link: string;
   featured: boolean;    // true = show on homepage
+  // Copied from the live FlagMag venue by the homepage editor.
+  cityName?: string;
+  stateAbbr?: string;
+  countyName?: string;
 }
 
 export interface DifferenceItem {
