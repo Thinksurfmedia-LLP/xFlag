@@ -78,6 +78,32 @@ export interface StatsCalloutSection extends SectionBase {
   mobileImage: string;
 }
 
+// One flyer on the National Tournaments page: the poster image, a title
+// under it and a register button.
+export interface TournamentFlyer {
+  id: string;
+  image: string;
+  title: string;
+  buttonLabel: string;
+  buttonLink: string;
+}
+
+export interface TournamentFlyersSection extends SectionBase {
+  flyers: TournamentFlyer[];
+}
+
+export interface EmptyStateSection extends SectionBase {
+  text: string;
+}
+
+// Row of the newest published articles (Admin → News); only the heading and
+// "see more" link are page content.
+export interface LatestNewsSection extends SectionBase {
+  heading: string;
+  seeMoreLabel: string;
+  seeMoreLink: string;
+}
+
 export interface PagesData {
   'about-us': { seo: SeoSection; banner: BannerSection; content: AboutContentSection };
   rules: { seo: SeoSection; banner: BannerSection; intro: IntroSection; rulebooks: RulebooksSection; policies: RulebooksSection };
@@ -85,6 +111,14 @@ export interface PagesData {
   schedules: { seo: SeoSection; banner: BannerSection; intro: IntroSection };
   xstats: { seo: SeoSection; banner: BannerSection; intro: IntroSection; statsCallout: StatsCalloutSection };
   contact: { seo: SeoSection; banner: BannerSection; contactInfo: ContactInfoSection; form: ContactFormSection };
+  news: { seo: SeoSection; banner: BannerSection; intro: IntroSection; emptyState: EmptyStateSection };
+  'national-tournaments': {
+    seo: SeoSection;
+    banner: BannerSection;
+    intro: IntroSection;
+    flyers: TournamentFlyersSection;
+    news: LatestNewsSection;
+  };
 }
 
 export type PageSlug = keyof PagesData;

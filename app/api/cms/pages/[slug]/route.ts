@@ -51,5 +51,7 @@ export async function PUT(request: NextRequest, { params }: Params) {
   }
 
   revalidatePath(PAGE_REGISTRY[slug].publicPath);
+  // Article pages reuse the News page banner.
+  if (slug === 'news') revalidatePath('/news/[slug]', 'page');
   return NextResponse.json({ success: true, data });
 }

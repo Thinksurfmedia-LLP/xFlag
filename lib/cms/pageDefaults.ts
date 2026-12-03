@@ -3,6 +3,7 @@ import { policies } from '@/app/api/rules/policies';
 import type { BannerSection, IntroSection, PagesData, SeoSection } from './pageTypes';
 
 const DEFAULT_BANNER_IMAGE = '/assets/images/about-banner.jpg';
+const NATIONAL_IMAGES = '/assets/images/national';
 
 function banner(title: string, breadcrumbLabel: string = title): BannerSection {
   return { enabled: true, title, breadcrumbLabel, image: DEFAULT_BANNER_IMAGE };
@@ -83,5 +84,41 @@ export const PAGE_DEFAULTS: PagesData = {
       heading: 'Get in touch',
       description: 'Fill out the form below to let us know what interest you may have and we will reach out to set up an official meeting shortly.',
     },
+  },
+  'national-tournaments': {
+    seo: seo('National Tournaments | XFlag Football', 'Upcoming XFlag Football national tournaments and how to register.'),
+    banner: banner('National Tournaments', 'National Tournament'),
+    intro: emptyIntro(),
+    flyers: {
+      enabled: true,
+      flyers: [
+        {
+          id: 'flyer-1',
+          image: `${NATIONAL_IMAGES}/flyer-cash-counties.jpg`,
+          title: 'Cash Counties XXI!',
+          buttonLabel: 'Register now',
+          buttonLink: '/signup',
+        },
+        {
+          id: 'flyer-2',
+          image: `${NATIONAL_IMAGES}/flyer-friday-night-lights.jpg`,
+          title: 'Friday Night Lights',
+          buttonLabel: 'Register now',
+          buttonLink: '/signup',
+        },
+      ],
+    },
+    news: {
+      enabled: true,
+      heading: 'Latest News',
+      seeMoreLabel: 'See More',
+      seeMoreLink: '/news',
+    },
+  },
+  news: {
+    seo: seo('News | XFlag Football', 'League news and updates from XFlag Football.'),
+    banner: banner('News'),
+    intro: emptyIntro(),
+    emptyState: { enabled: true, text: 'No news yet — check back soon.' },
   },
 };

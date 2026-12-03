@@ -6,6 +6,8 @@ import { YOUTH_CATEGORY, scopeHref, youthSiteHref, type YouthScope } from '@/lib
 // CMS links use "#" (or nothing) for "no page of its own".
 const isRealHref = (href?: string) => Boolean(href && href !== '#');
 
+const NATIONAL_TOURNAMENTS_PATH = '/national-tournaments';
+
 // `scope` is set on the youth site: internal links stay in the youth tree
 // (or point at the main site for pages it does not have) and the "Youth"
 // entry button is replaced by a label.
@@ -13,6 +15,9 @@ export default async function Header({ scope }: { scope?: YouthScope } = {}) {
   const cms = await readCmsData();
   const { logo1, logo2, navLinks, ctaButtons, socialLinks } = cms.header;
   const scoped = (path: string) => scopeHref(path, scope);
+  // Main site only, and not twice if an admin already added a header button
+  // pointing at the page.
+  const showNationalButton = !scope && !ctaButtons.some(btn => btn.href.replace(/\/+$/, '') === NATIONAL_TOURNAMENTS_PATH);
 
   return (
     <header className="header">
@@ -38,6 +43,11 @@ export default async function Header({ scope }: { scope?: YouthScope } = {}) {
                           <Link href={scoped('/signup')} className="btn btn-primary book-btn">
                               REGISTER NOW
                           </Link>
+                          {showNationalButton && (
+                            <Link href={NATIONAL_TOURNAMENTS_PATH} className="btn btn-primary book-btn">
+                                NATIONAL TOURNAMENT
+                            </Link>
+                          )}
                           {/* Links to the youth site (youth subdomain when
                               NEXT_PUBLIC_YOUTH_SITE_URL is set, else /youth). */}
                           {!scope && (
@@ -162,6 +172,7 @@ export default async function Header({ scope }: { scope?: YouthScope } = {}) {
 
                               <div className="header-btn-col for-mobile">
                                   <Link href={scoped('/signup')} className="btn btn-primary">REGISTER NOW</Link>
+                                  {showNationalButton && <Link href={NATIONAL_TOURNAMENTS_PATH} className="btn btn-info-primary">NATIONAL TOURNAMENT</Link>}
                                   {!scope && <Link href={youthSiteHref()} className="btn btn-info-primary">YOUTH</Link>}
                                   {ctaButtons.map(btn => (
                                     <Link key={btn.id} href={scoped(btn.href)} className="btn btn-info-primary">{btn.label}</Link>

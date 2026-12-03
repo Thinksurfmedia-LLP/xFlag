@@ -79,7 +79,7 @@ const DEFAULT_CMS: CmsData = {
         title: 'Experience the Power & Passion of FLAG FOOTBALL',
         subtitle: 'The only League Spanning Coast to Coast.',
         ctaText: 'National Tournaments',
-        ctaLink: '#',
+        ctaLink: '/national-tournaments',
       },
       {
         id: 'banner-2',
@@ -87,7 +87,7 @@ const DEFAULT_CMS: CmsData = {
         title: 'Experience the Power & Passion of FLAG FOOTBALL',
         subtitle: 'The only League Spanning Coast to Coast.',
         ctaText: 'National Tournaments',
-        ctaLink: '#',
+        ctaLink: '/national-tournaments',
       },
       {
         id: 'banner-3',
@@ -95,7 +95,7 @@ const DEFAULT_CMS: CmsData = {
         title: 'Experience the Power & Passion of FLAG FOOTBALL',
         subtitle: 'The only League Spanning Coast to Coast.',
         ctaText: 'National Tournaments',
-        ctaLink: '#',
+        ctaLink: '/national-tournaments',
       },
     ],
     successSection: {

@@ -11,8 +11,18 @@ interface BaseField {
   help?: string;
 }
 
+// A field inside one item of a `cards` list.
+export interface CardItemFieldDef extends BaseField {
+  type: 'text' | 'image';
+}
+
 export interface FieldDef extends BaseField {
-  type: 'text' | 'textarea' | 'image' | 'paragraphs' | 'rulebooks';
+  type: 'text' | 'textarea' | 'image' | 'paragraphs' | 'rulebooks' | 'cards';
+  // `cards` only: the fields of each item, a label for one item ("Flyer"),
+  // and the values a newly added item starts with.
+  itemFields?: CardItemFieldDef[];
+  itemLabel?: string;
+  newItem?: Record<string, string>;
 }
 
 export interface SectionDef {
@@ -196,6 +206,67 @@ export const PAGE_REGISTRY: Record<PageSlug, PageDef> = {
           { key: 'heading', label: 'Heading', type: 'text' },
           { key: 'description', label: 'Description', type: 'textarea' },
         ],
+      },
+      SEO_SECTION,
+    ],
+  },
+  'national-tournaments': {
+    slug: 'national-tournaments',
+    label: 'National Tournaments',
+    publicPath: '/national-tournaments',
+    description: 'Upload, replace, reorder or remove tournament flyers. The news row shows the newest articles from Admin → News.',
+    sections: [
+      BANNER_SECTION,
+      INTRO_SECTION,
+      {
+        id: 'flyers',
+        label: 'Tournament Flyers',
+        description: 'Flyers shown two per row. Each has a title and a register button under it.',
+        canHide: true,
+        fields: [
+          {
+            key: 'flyers',
+            label: 'Flyers',
+            type: 'cards',
+            itemLabel: 'Flyer',
+            itemFields: [
+              { key: 'image', label: 'Flyer image', type: 'image' },
+              { key: 'title', label: 'Title', type: 'text' },
+              { key: 'buttonLabel', label: 'Button text', type: 'text', help: 'Leave blank to hide the button.' },
+              { key: 'buttonLink', label: 'Button link', type: 'text', help: 'e.g. /signup or https://…' },
+            ],
+            newItem: { image: '', title: 'New tournament', buttonLabel: 'Register now', buttonLink: '/signup' },
+          },
+        ],
+      },
+      {
+        id: 'news',
+        label: 'Latest News',
+        description: 'Scrollable row of the newest published articles. Write and edit articles under Admin → News.',
+        canHide: true,
+        fields: [
+          { key: 'heading', label: 'Heading', type: 'text' },
+          { key: 'seeMoreLabel', label: '"See more" text', type: 'text', help: 'Leave blank to hide the link.' },
+          { key: 'seeMoreLink', label: '"See more" link', type: 'text' },
+        ],
+      },
+      SEO_SECTION,
+    ],
+  },
+  news: {
+    slug: 'news',
+    label: 'News Page',
+    publicPath: '/news',
+    description: 'Banner, intro and SEO for the News page. The articles themselves are managed under Admin → News.',
+    sections: [
+      BANNER_SECTION,
+      INTRO_SECTION,
+      {
+        id: 'emptyState',
+        label: 'No Articles Text',
+        description: 'Shown on the News page while no article is published.',
+        canHide: false,
+        fields: [{ key: 'text', label: 'Text', type: 'text' }],
       },
       SEO_SECTION,
     ],
