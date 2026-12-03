@@ -1,3 +1,4 @@
+import Link from 'next/link';
 
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
@@ -9,7 +10,7 @@ export default function TeamPoint2() {
       <div className="breadcrumb-section">
             <div className="container">
                 <ul>
-                    <li><a href="index.html">Home</a></li>
+                    <li><Link href="/">Home</Link></li>
                     <li>xstats</li>
                     <li> Point Table</li>
                 </ul>
