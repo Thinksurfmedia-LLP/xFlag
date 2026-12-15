@@ -8,6 +8,7 @@ import {
   isYouthHost,
   youthRewritePath,
 } from './lib/youth';
+import { isCustomerAudience } from './lib/customerInput';
 
 function getSecret(): Uint8Array {
   return new TextEncoder().encode(
@@ -64,7 +65,10 @@ export async function proxy(request: NextRequest) {
     }
 
     try {
-      await jwtVerify(token, getSecret());
+      const { payload } = await jwtVerify(token, getSecret());
+      if (isCustomerAudience(payload.aud)) {
+        return NextResponse.redirect(new URL('/admin/login', request.url));
+      }
       return NextResponse.next();
     } catch {
       return NextResponse.redirect(new URL('/admin/login', request.url));

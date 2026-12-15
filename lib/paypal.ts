@@ -17,6 +17,10 @@ function requireCredentials(): { clientId: string; clientSecret: string } {
   return { clientId, clientSecret };
 }
 
+// Every PayPal call is bounded: a hung socket must not hold a checkout open forever
+// or leave a payment stuck in 'capturing' / stock stuck in 'reserving'.
+const PAYPAL_TIMEOUT_MS = 15000;
+
 interface TokenCache {
   accessToken: string;
   expiresAt: number;
@@ -43,6 +47,7 @@ export async function getAccessToken(): Promise<string> {
       'Content-Type': 'application/x-www-form-urlencoded',
     },
     body: 'grant_type=client_credentials',
+    signal: AbortSignal.timeout(PAYPAL_TIMEOUT_MS),
   });
 
   if (!res.ok) {
@@ -60,14 +65,39 @@ export async function getAccessToken(): Promise<string> {
   return tokenCache.accessToken;
 }
 
+const PAYPAL_TEXT_MAX_LENGTH = 127;
+
+/** A non-2xx PayPal response. `status` and `body` (JSON text) let callers tell a decline from an outage. */
+export class PayPalApiError extends Error {
+  status: number;
+  body: string;
+
+  constructor(message: string, status: number, body: string) {
+    super(message);
+    this.name = 'PayPalApiError';
+    this.status = status;
+    this.body = body;
+  }
+}
+
 export async function createOrder({
   amount,
   referenceId,
+  customId,
+  description,
 }: {
   amount: number;
   referenceId: string;
+  customId?: string;
+  description?: string;
 }): Promise<{ id: string; status: string }> {
   const accessToken = await getAccessToken();
+  const unit: Record<string, unknown> = {
+    reference_id: referenceId,
+    amount: { currency_code: 'USD', value: amount.toFixed(2) },
+  };
+  if (customId) unit.custom_id = customId.slice(0, PAYPAL_TEXT_MAX_LENGTH);
+  if (description) unit.description = description.slice(0, PAYPAL_TEXT_MAX_LENGTH);
 
   const res = await fetch(`${getPayPalBaseUrl()}/v2/checkout/orders`, {
     method: 'POST',
@@ -83,13 +113,9 @@ export async function createOrder({
     },
     body: JSON.stringify({
       intent: 'CAPTURE',
-      purchase_units: [
-        {
-          reference_id: referenceId,
-          amount: { currency_code: 'USD', value: amount.toFixed(2) },
-        },
-      ],
+      purchase_units: [unit],
     }),
+    signal: AbortSignal.timeout(PAYPAL_TIMEOUT_MS),
   });
 
   const data = await res.json();
@@ -103,13 +129,20 @@ export interface PayPalCaptureResult {
   status: string;
   purchase_units?: Array<{
     payments?: {
-      captures?: Array<{ id: string; amount?: { value: string } }>;
+      captures?: Array<{
+        id: string;
+        status?: string;
+        amount?: { value: string; currency_code?: string };
+      }>;
     };
   }>;
   payer?: { email_address?: string };
 }
 
-export async function captureOrder(orderId: string): Promise<PayPalCaptureResult> {
+export async function captureOrder(
+  orderId: string,
+  opts?: { requestId?: string }
+): Promise<PayPalCaptureResult> {
   const accessToken = await getAccessToken();
 
   const res = await fetch(`${getPayPalBaseUrl()}/v2/checkout/orders/${orderId}/capture`, {
@@ -117,12 +150,35 @@ export async function captureOrder(orderId: string): Promise<PayPalCaptureResult
     headers: {
       Authorization: `Bearer ${accessToken}`,
       'Content-Type': 'application/json',
+      ...(opts?.requestId ? { 'PayPal-Request-Id': opts.requestId } : {}),
     },
+    signal: AbortSignal.timeout(PAYPAL_TIMEOUT_MS),
   });
 
   const data = await res.json();
   if (!res.ok) {
-    throw new Error(`PayPal order capture failed (${res.status}): ${JSON.stringify(data)}`);
+    const body = JSON.stringify(data);
+    throw new PayPalApiError(`PayPal order capture failed (${res.status}): ${body}`, res.status, body);
+  }
+  return data;
+}
+
+/** Fetch an order (same response shape as a capture). Used to recover from unknown capture outcomes. */
+export async function getOrder(orderId: string): Promise<PayPalCaptureResult> {
+  const accessToken = await getAccessToken();
+
+  const res = await fetch(`${getPayPalBaseUrl()}/v2/checkout/orders/${encodeURIComponent(orderId)}`, {
+    method: 'GET',
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+    },
+    signal: AbortSignal.timeout(PAYPAL_TIMEOUT_MS),
+  });
+
+  const data = await res.json();
+  if (!res.ok) {
+    const body = JSON.stringify(data);
+    throw new PayPalApiError(`PayPal order lookup failed (${res.status}): ${body}`, res.status, body);
   }
   return data;
 }

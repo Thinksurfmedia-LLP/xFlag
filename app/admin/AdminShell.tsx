@@ -37,6 +37,12 @@ const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
       { href: '/admin/news', label: 'News', icon: '✎' },
     ],
   },
+  {
+    title: 'STORE',
+    items: [
+      { href: '/admin/store', label: 'Store Products', icon: '🛒' },
+    ],
+  },
 ];
 
 const ACCOUNT_ITEM: NavItem = { href: '/admin/change-password', label: 'Change Password', icon: '🔐' };

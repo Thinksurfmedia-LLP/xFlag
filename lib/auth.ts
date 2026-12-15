@@ -1,4 +1,5 @@
 import { SignJWT, jwtVerify } from 'jose';
+import { isCustomerAudience } from './customerInput';
 
 function getSecret(): Uint8Array {
   return new TextEncoder().encode(
@@ -17,6 +18,7 @@ export async function createToken(email: string): Promise<string> {
 export async function verifyToken(token: string): Promise<{ email: string } | null> {
   try {
     const { payload } = await jwtVerify(token, getSecret());
+    if (isCustomerAudience(payload.aud)) return null;
     return payload as { email: string };
   } catch {
     return null;

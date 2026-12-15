@@ -1,3 +1,4 @@
+import type { CustomerOrderDetail } from '@/lib/store/types';
 import fs from 'fs';
 import path from 'path';
 import type { Attachment } from '@/lib/mailer';
@@ -22,7 +23,7 @@ interface EmailWrapperOptions {
   badge?: string;
 }
 
-interface EmailContent {
+export interface EmailContent {
   html: string;
   attachments: Attachment[];
 }
@@ -184,4 +185,107 @@ export function registrationEmail(payment: RegistrationPayment): EmailContent {
     heading,
     bodyHtml: `<table role="presentation" width="100%" cellpadding="0" cellspacing="0">${rows}</table>`,
   });
+}
+
+function esc(value: unknown): string {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function storeMoney(amount: number | null | undefined): string {
+  return formatCurrency(amount ?? 0, 'USD');
+}
+
+function storeTotalRow(label: string, amount: number): string {
+  return `<tr><td style="padding:6px 0;font-size:14px;color:#231F20;">${esc(label)}</td><td style="padding:6px 0;font-size:14px;color:#231F20;text-align:right;">${esc(storeMoney(amount))}</td></tr>`;
+}
+
+function storeItemRow(item: CustomerOrderDetail['items'][number]): string {
+  const variant = [item.size, item.color].filter(Boolean).join(' / ');
+  const backorder = item.backorderedQty > 0 ? ` (${item.backorderedQty} backordered)` : '';
+  return `<tr>
+  <td style="padding:10px 0;border-bottom:1px solid #eceef0;font-size:14px;color:#231F20;">${esc(item.name)}${variant ? `<br/><span style="font-size:12px;color:#6b7078;">${esc(variant)}</span>` : ''}</td>
+  <td style="padding:10px 0;border-bottom:1px solid #eceef0;font-size:14px;color:#231F20;text-align:center;">${esc(item.qty)}${esc(backorder)}</td>
+  <td style="padding:10px 0;border-bottom:1px solid #eceef0;font-size:14px;color:#231F20;text-align:right;">${esc(storeMoney(item.unitPrice * item.qty))}</td>
+</tr>`;
+}
+
+function storeFulfilmentRows(fulfillment: CustomerOrderDetail['fulfillment']): string {
+  if (fulfillment.type === 'pickup') {
+    const place = fulfillment.pickup ? `${esc(fulfillment.pickup.city)}, ${esc(fulfillment.pickup.state)}` : '';
+    return fieldRow('Pickup', `${esc(fulfillment.methodName)}${place ? ` — ${place}` : ''}`);
+  }
+  const addr = fulfillment.address;
+  const lines = addr
+    ? [
+        addr.fullAddress,
+        [addr.houseNo, addr.street].filter(Boolean).join(' '),
+        `${addr.city}, ${addr.state} ${addr.zip}`.trim(),
+        addr.country,
+      ].filter(Boolean).map(esc).join('\n')
+    : '';
+  return fieldRow('Delivery', `${esc(fulfillment.methodName)}${lines ? `\n${lines}` : ''}`);
+}
+
+/** Buyer confirmation for a paid XFlag Store order. Every value is HTML-escaped. */
+export function storeOrderEmail(order: CustomerOrderDetail, orderUrl: string | null): EmailContent & { subject: string } {
+  const itemRows = order.items.map(storeItemRow).join('');
+  const totals = order.totals;
+  const totalRows = [
+    storeTotalRow('Subtotal', totals.subtotal),
+    ...(totals.discount > 0 ? [storeTotalRow('Discount', -totals.discount)] : []),
+    ...(totals.giftWrap > 0 ? [storeTotalRow('Gift wrap', totals.giftWrap)] : []),
+    storeTotalRow('Shipping', totals.shipping),
+    storeTotalRow('Tax', totals.tax),
+    storeTotalRow('Total', totals.total),
+  ].join('');
+
+  const bodyHtml = `
+<p style="margin:0 0 16px;font-size:15px;color:#231F20;">Thanks for your order. Order <strong>${esc(order.number)}</strong> is confirmed.</p>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0">${itemRows}</table>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:12px;">${totalRows}</table>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:16px;">${storeFulfilmentRows(order.fulfillment)}</table>
+${orderUrl ? `<p style="margin:24px 0 0;"><a href="${esc(orderUrl)}" style="display:inline-block;background:#F13B26;color:#ffffff;text-decoration:none;font-weight:700;padding:12px 20px;border-radius:8px;">View your order</a></p>` : ''}`;
+
+  return {
+    ...emailWrapper({ badge: 'Order Confirmed', heading: 'Thank you for your order', bodyHtml }),
+    subject: `XFlag Store order ${order.number} confirmed`,
+  };
+}
+
+interface StoreAdminAlert {
+  number: string;
+  amount: number;
+  status: string;
+  customerEmail: string;
+  paypalOrderId: string;
+  captureId: string;
+  detail: string;
+  adminUrl: string | null;
+}
+
+/** Admin alert for an XFlag Store payment that needs attention. Every value is HTML-escaped. */
+export function storeAdminAlertEmail(a: StoreAdminAlert): EmailContent & { subject: string } {
+  const rows = [
+    fieldRow('Order', esc(a.number)),
+    fieldRow('Amount', esc(storeMoney(a.amount))),
+    fieldRow('Status', esc(a.status)),
+    fieldRow('Customer', esc(a.customerEmail), 'email'),
+    fieldRow('PayPal Order', esc(a.paypalOrderId)),
+    fieldRow('PayPal Capture', esc(a.captureId)),
+    fieldRow('Detail', esc(a.detail)),
+  ].join('');
+
+  const bodyHtml = `
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0">${rows}</table>
+${a.adminUrl ? `<p style="margin:24px 0 0;"><a href="${esc(a.adminUrl)}" style="color:#F13B26;font-weight:700;">Open the store admin</a></p>` : ''}`;
+
+  return {
+    ...emailWrapper({ badge: 'Store Alert', heading: 'Payment needs attention', bodyHtml }),
+    subject: `[XFlag Store] Payment needs attention: ${a.number} (${a.status})`,
+  };
 }

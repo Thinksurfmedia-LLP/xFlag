@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { readCmsData } from '@/lib/cms';
 import ResultsTicker from './ResultsTicker';
+import StoreAccountMenu from './store/StoreAccountMenu';
 import { YOUTH_CATEGORY, scopeHref, youthSiteHref, type YouthScope } from '@/lib/youth';
 
 // CMS links use "#" (or nothing) for "no page of its own".
@@ -64,6 +65,7 @@ export default async function Header({ scope }: { scope?: YouthScope } = {}) {
                               {btn.label}
                             </Link>
                           ))}
+                          {!scope && <StoreAccountMenu />}
                       </div>
 
                       {/* FOR MOBILE */}
@@ -80,7 +82,7 @@ export default async function Header({ scope }: { scope?: YouthScope } = {}) {
 
                       <ul className="hdr-mob-area">
                           <li><Link href="#" data-bs-toggle="modal" data-bs-target="#searchModal"><i className="fas fa-search"></i></Link></li>
-                          <li><Link href="#"><i className="fas fa-user"></i></Link></li>
+                          <li><Link href="/store/orders" aria-label="My account"><i className="fas fa-user"></i></Link></li>
                           <li>
                               <button className="navbar-toggler" type="button" data-bs-toggle="offcanvas" data-bs-target="#mobileMenu" aria-controls="mobileMenu">
                                   <i className="fa-solid fa-bars-staggered"></i>
@@ -178,6 +180,7 @@ export default async function Header({ scope }: { scope?: YouthScope } = {}) {
                                     <Link key={btn.id} href={scoped(btn.href)} className="btn btn-info-primary">{btn.label}</Link>
                                   ))}
                                   <Link href="#" data-bs-toggle="modal" data-bs-target="#comingSoonModal"><img src="/assets/images/mob-xflag-btn.png" alt="" /></Link>
+                                  {!scope && <StoreAccountMenu variant="mobile" />}
                               </div>
 
                               <div className="social">
