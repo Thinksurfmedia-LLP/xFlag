@@ -256,6 +256,7 @@ export default function LeaderboardClient({
   rushingStats,
   defenseStats,
   showLeague = false,
+  location = '',
 }: {
   passingStats: any[];
   receivingStats: any[];
@@ -264,10 +265,20 @@ export default function LeaderboardClient({
   // Only the cross-league season leaderboard needs it — on a league page
   // every row would repeat that league.
   showLeague?: boolean;
+  // Active location filter, only used to word the empty state.
+  location?: string;
 }) {
   const hasAnyStats = passingStats.length + receivingStats.length + rushingStats.length + defenseStats.length > 0;
   if (!hasAnyStats) {
-    return <p className="text-center py-5">No statistics recorded for this season yet.</p>;
+    // A div, not a <p>: the global `p` colour is near-white (dark-theme body
+    // text) and vanishes on this white section.
+    return (
+      <div role="status" className="text-center py-5 text-muted">
+        {location
+          ? `No statistics recorded for ${location} this season yet.`
+          : 'No statistics recorded for this season yet.'}
+      </div>
+    );
   }
   return (
     <div className="states-table-main">

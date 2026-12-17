@@ -1,0 +1,132 @@
+/* Location filter on the Statistical Leaders page. Matches the dark selects on
+   /schedules (#231F20, 6px radius) with the brand red (#F13B26) for focus. */
+
+/* Right-aligned so it lines up with the right edge of the tables below. */
+.lb-location {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.lb-location__field {
+  position: relative;
+}
+
+.lb-location__label {
+  margin: 0;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #231f20;
+}
+
+.lb-location__select {
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
+  min-width: 220px;
+  max-width: 100%;
+  min-height: 48px;
+  padding: 0 44px 0 16px;
+  border: 1px solid #231f20;
+  border-radius: 6px;
+  background-color: #231f20;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8' fill='none'%3E%3Cpath d='M1 1.5l5 5 5-5' stroke='%23fff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 16px center;
+  background-size: 12px 8px;
+  color: #fff;
+  font-size: 1rem;
+  font-weight: 500;
+  line-height: 1.4;
+  cursor: pointer;
+  transition: border-color 150ms ease, box-shadow 150ms ease, opacity 150ms ease;
+}
+
+.lb-location__select:hover {
+  border-color: #f13b26;
+}
+
+.lb-location__select:focus-visible {
+  outline: none;
+  border-color: #f13b26;
+  box-shadow: 0 0 0 3px rgba(241, 59, 38, 0.35);
+}
+
+.lb-location__select option {
+  background-color: #231f20;
+  color: #fff;
+}
+
+/* Browsers grey out disabled selects by default; keep the dark control. */
+.lb-location__select:disabled {
+  background-color: #231f20;
+  color: #fff;
+  -webkit-text-fill-color: #fff;
+  opacity: 1;
+  cursor: progress;
+}
+
+/* Loading: keep the dark control, swap the chevron for a spinner. */
+.lb-location__field[data-pending="true"] .lb-location__select {
+  background-image: none;
+  border-color: #f13b26;
+}
+
+.lb-location__field[data-pending="true"]::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: 16px;
+  width: 14px;
+  height: 14px;
+  margin-top: -7px;
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  border-top-color: #fff;
+  border-radius: 50%;
+  pointer-events: none;
+  animation: lb-location-spin 700ms linear infinite;
+}
+
+@keyframes lb-location-spin {
+  to { transform: rotate(360deg); }
+}
+
+/* Announced to screen readers only; the spinner is the visual cue. */
+.lb-location__status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (max-width: 575.98px) {
+  .lb-location {
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .lb-location__field {
+    width: 100%;
+    max-width: 360px;
+  }
+
+  .lb-location__select {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lb-location__select {
+    transition: none;
+  }
+
+  .lb-location__field[data-pending="true"]::after {
+    animation-duration: 2s;
+  }
+}

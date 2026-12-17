@@ -128,6 +128,7 @@ export default async function LeaderboardView({
             rushingStats={rushingStats}
             defenseStats={defenseStats}
             showLeague
+            location={location}
           />
         </div>
       </section>
