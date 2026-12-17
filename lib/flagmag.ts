@@ -56,6 +56,16 @@ function getErrorCode(error: unknown): string | undefined {
   return cause?.code;
 }
 
+// flagmag answers unknown routes (and some crashes) with an HTML error page;
+// res.json() on that throws an opaque "Unexpected token '<'" SyntaxError.
+// Fail with the status and URL instead, so the cause is obvious in the logs.
+async function readJson(res: Response) {
+  if (!res.ok) {
+    throw new Error(`flagmag responded ${res.status} ${res.statusText} for ${res.url}`);
+  }
+  return res.json();
+}
+
 function logFetchError(message: string, error: unknown): void {
   if (IS_BUILD_PHASE && getErrorCode(error) === 'ECONNREFUSED') {
     if (!hasWarnedBuildUnreachable) {
@@ -72,7 +82,7 @@ function logFetchError(message: string, error: unknown): void {
 export async function getLiveVenues() {
   try {
     const res = await fetch(`${API_URL}/organizations/${ORG_SLUG}/venues`, { ...CACHE, ...withTimeout() });
-    const data = await res.json();
+    const data = await readJson(res);
     return data.success ? data.data : [];
   } catch (error) {
     logFetchError('Failed to fetch flagmag venues:', error);
@@ -83,7 +93,7 @@ export async function getLiveVenues() {
 export async function getLiveOrganization() {
   try {
     const res = await fetch(`${API_URL}/organizations/${ORG_SLUG}`, { ...CACHE, ...withTimeout() });
-    const data = await res.json();
+    const data = await readJson(res);
     return data.success ? data.data : null;
   } catch (error) {
     logFetchError('Failed to fetch flagmag organization:', error);
@@ -101,7 +111,7 @@ export async function getLiveRecentResults(limit: number, category?: string) {
       `${API_URL}/organizations/${ORG_SLUG}/games?season=default&status=completed&order=desc&limit=${limit}${categoryQuery(category)}`,
       { ...CACHE, ...withTimeout() }
     );
-    const data = await res.json();
+    const data = await readJson(res);
     return data.success ? data.data : [];
   } catch (error) {
     logFetchError('Failed to fetch flagmag recent results:', error);
@@ -116,7 +126,7 @@ export async function getLiveRecentResults(limit: number, category?: string) {
 export async function getLiveSchedules() {
   try {
     const res = await fetch(`${API_URL}/organizations/${ORG_SLUG}/games`, { cache: 'no-store', ...withTimeout() });
-    const data = await res.json();
+    const data = await readJson(res);
     return data.success ? data.data : [];
   } catch (error) {
     logFetchError('Failed to fetch flagmag games:', error);
@@ -139,7 +149,7 @@ export async function getLiveSeasonSchedules(seasonId: string, category?: string
       // slow Atlas link) — same allowance as the stats endpoints.
       { ...CACHE, ...withTimeout(STATS_FETCH_TIMEOUT_MS) }
     );
-    const data = await res.json();
+    const data = await readJson(res);
     return data.success ? data.data : [];
   } catch (error) {
     logFetchError(`Failed to fetch flagmag games for season ${season}:`, error);
@@ -153,7 +163,7 @@ export async function getLiveSeasonSchedules(seasonId: string, category?: string
 export async function getLiveCurrentSeasonGames() {
   try {
     const res = await fetch(`${API_URL}/organizations/${ORG_SLUG}/games?season=default`, { cache: 'no-store', ...withTimeout() });
-    const data = await res.json();
+    const data = await readJson(res);
     return data.success ? data.data : [];
   } catch (error) {
     logFetchError('Failed to fetch flagmag current-season games:', error);
@@ -168,7 +178,7 @@ export async function getLiveCurrentSeasonGames() {
 export async function getLiveLeagueSchedule(leagueSlug: string) {
   try {
     const res = await fetch(`${API_URL}/organizations/${ORG_SLUG}/season/${leagueSlug}/schedule`, { ...CACHE, ...withTimeout() });
-    const data = await res.json();
+    const data = await readJson(res);
     return data.success ? data.weeks : [];
   } catch (error) {
     logFetchError(`Failed to fetch league schedule for ${leagueSlug}:`, error);
@@ -179,7 +189,7 @@ export async function getLiveLeagueSchedule(leagueSlug: string) {
 export async function getLiveLeagues() {
   try {
     const res = await fetch(`${API_URL}/organizations/${ORG_SLUG}/leagues`, { ...CACHE, ...withTimeout() });
-    const data = await res.json();
+    const data = await readJson(res);
     return data.success ? data.data : [];
   } catch (error) {
     logFetchError('Failed to fetch flagmag leagues:', error);
@@ -196,7 +206,7 @@ export async function getLiveLeague(leagueSlug: string) {
       `${API_URL}/organizations/${ORG_SLUG}/leagues?slug=${encodeURIComponent(leagueSlug)}`,
       { ...CACHE, ...withTimeout() }
     );
-    const data = await res.json();
+    const data = await readJson(res);
     return data.success ? data.data.find((l: any) => l.slug === leagueSlug) || null : null;
   } catch (error) {
     logFetchError(`Failed to fetch flagmag league ${leagueSlug}:`, error);
@@ -209,7 +219,7 @@ export async function getLiveLeague(leagueSlug: string) {
 export async function getLiveDefaultSeasonLeagues(category?: string) {
   try {
     const res = await fetch(`${API_URL}/organizations/${ORG_SLUG}/leagues?season=default${categoryQuery(category)}`, { ...CACHE, ...withTimeout() });
-    const data = await res.json();
+    const data = await readJson(res);
     return data.success ? data.data : [];
   } catch (error) {
     logFetchError('Failed to fetch flagmag default-season leagues:', error);
@@ -224,7 +234,7 @@ export async function getLiveCategoryLeagues(category: string) {
   if (!trimmed) return [];
   try {
     const res = await fetch(`${API_URL}/organizations/${ORG_SLUG}/leagues?category=${encodeURIComponent(trimmed)}`, { ...CACHE, ...withTimeout() });
-    const data = await res.json();
+    const data = await readJson(res);
     return data.success ? data.data : [];
   } catch (error) {
     logFetchError(`Failed to fetch flagmag leagues for category ${trimmed}:`, error);
@@ -244,7 +254,7 @@ export async function getLiveSeasonLeagues(seasonId: string, isDefault = false, 
   const season = isDefault ? 'default' : seasonId;
   try {
     const res = await fetch(`${API_URL}/organizations/${ORG_SLUG}/leagues?season=${season}${categoryQuery(category)}`, { ...CACHE, ...withTimeout() });
-    const data = await res.json();
+    const data = await readJson(res);
     return data.success ? data.data.filter((l: any) => String(l.season?._id) === seasonId) : [];
   } catch (error) {
     logFetchError(`Failed to fetch flagmag leagues for season ${seasonId}:`, error);
@@ -265,7 +275,7 @@ export async function getLiveSignupLeagues(category?: string) {
       `${API_URL}/organizations/${ORG_SLUG}/leagues?${params.toString()}`,
       { ...CACHE, ...withTimeout() }
     );
-    const data = await res.json();
+    const data = await readJson(res);
     return data.success ? data.data : [];
   } catch (error) {
     logFetchError('Failed to fetch flagmag signup leagues:', error);
@@ -279,7 +289,7 @@ export async function getLiveLeagueLeaderboard(leagueSlug: string, statType: str
       `${API_URL}/organizations/${ORG_SLUG}/season/${leagueSlug}/stats/computed?statType=${statType}`,
       { ...LIVE_STATS_CACHE, ...withTimeout(STATS_FETCH_TIMEOUT_MS) }
     );
-    const data = await res.json();
+    const data = await readJson(res);
     return data.players || [];
   } catch (error) {
     logFetchError(`Failed to fetch league leaderboard (${statType}):`, error);
@@ -307,7 +317,7 @@ export async function getLiveSeasonLeaderboard(
       `${API_URL}/organizations/${ORG_SLUG}/seasons/leaderboard?${params.toString()}`,
       { ...LIVE_STATS_CACHE, ...withTimeout(STATS_FETCH_TIMEOUT_MS) }
     );
-    const data = await res.json();
+    const data = await readJson(res);
     return data.players || [];
   } catch (error) {
     logFetchError(`Failed to fetch leaderboard (${statType}):`, error);
@@ -325,7 +335,7 @@ export async function getLiveSeasonLocations(seasonId: string): Promise<string[]
       `${API_URL}/organizations/${ORG_SLUG}/seasons/locations?seasons=${encodeURIComponent(season)}`,
       { ...LOCATIONS_CACHE, ...withTimeout() }
     );
-    const data = await res.json();
+    const data = await readJson(res);
     return parseSeasonLocations(data);
   } catch (error) {
     logFetchError('Failed to fetch leaderboard locations:', error);
@@ -336,7 +346,7 @@ export async function getLiveSeasonLocations(seasonId: string): Promise<string[]
 export async function getLiveSeasons() {
   try {
     const res = await fetch(`${API_URL}/organizations/${ORG_SLUG}/seasons`, { ...CACHE, ...withTimeout() });
-    const data = await res.json();
+    const data = await readJson(res);
     return data.success ? data.data : [];
   } catch (error) {
     logFetchError('Failed to fetch flagmag seasons:', error);
@@ -347,7 +357,7 @@ export async function getLiveSeasons() {
 export async function getLiveStandings(leagueSlug: string) {
   try {
     const res = await fetch(`${API_URL}/organizations/${ORG_SLUG}/season/${leagueSlug}/standings`, { ...LIVE_STATS_CACHE, ...withTimeout() });
-    const data = await res.json();
+    const data = await readJson(res);
     return data.divisionGroups || [];
   } catch (error) {
     logFetchError(`Failed to fetch standings for ${leagueSlug}:`, error);
@@ -363,7 +373,7 @@ export async function getLiveGame(gameId: string) {
   try {
     const res = await fetch(`${BASE_URL}/api/games/${encodeURIComponent(gameId)}`, { next: { revalidate: 60 }, ...withTimeout() });
     if (!res.ok) return null;
-    const data = await res.json();
+    const data = await readJson(res);
     return data.data || null;
   } catch (error) {
     logFetchError(`Failed to fetch flagmag game ${gameId}:`, error);
@@ -380,7 +390,7 @@ export async function getLiveGameStats(gameId: string, statType: string, team: s
       { next: { revalidate: 60 }, ...withTimeout(STATS_FETCH_TIMEOUT_MS) }
     );
     if (!res.ok) return [];
-    const data = await res.json();
+    const data = await readJson(res);
     return data.players || [];
   } catch (error) {
     logFetchError(`Failed to fetch game ${gameId} ${statType} stats:`, error);
@@ -398,7 +408,7 @@ export async function getLiveLeagueTeamStats(leagueSlug: string, statType: strin
       { next: { revalidate: 120 }, ...withTimeout(STATS_FETCH_TIMEOUT_MS) }
     );
     if (!res.ok) return [];
-    const data = await res.json();
+    const data = await readJson(res);
     return data.players || [];
   } catch (error) {
     logFetchError(`Failed to fetch ${leagueSlug} ${statType} stats:`, error);
