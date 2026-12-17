@@ -308,7 +308,9 @@ export async function getLiveSeasonLeaderboard(
   filters: SeasonLeaderboardFilters = {}
 ) {
   try {
-    const params = new URLSearchParams({ seasons: seasonId, statType });
+    // splitLeagues: one row per league. Without it flagmag merges a player's
+    // stats across leagues into a single row ("Holiday 2026, Riverside").
+    const params = new URLSearchParams({ seasons: seasonId, statType, splitLeagues: '1' });
     const location = filters.location?.trim();
     const category = filters.category?.trim();
     if (location) params.set('location', location);
