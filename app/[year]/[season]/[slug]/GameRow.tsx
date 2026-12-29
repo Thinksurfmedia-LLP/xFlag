@@ -28,7 +28,7 @@ export default function GameRow({ game, year, season, slug, showDate }: any) {
       {showDate && <td style={{ color: '#f13b26', fontSize: '12px', fontWeight: '600', whiteSpace: 'nowrap' }}>{dateLabel}</td>}
       <td>{displayScore(game, 'A')}</td>
       <td>
-        <Link href={gameUrl(game.teamA?.name)} onClick={(e) => e.stopPropagation()} style={{ display: 'inline-block', color: 'inherit' }}>
+        <Link href={gameUrl(game.teamA?.name)} onClick={(e) => e.stopPropagation()} className="game-team-link" style={{ display: 'inline-block', color: 'inherit' }}>
           <span>
             <FallbackImg src={getLogoUrl(game.teamA?.logo)} fallback="/assets/images/team-placeholder.svg" alt={game.teamA?.name} style={{ width: 22, height: 22, objectFit: 'contain', marginRight: 4, verticalAlign: 'middle' }} />
             <span>{game.teamA?.seedNumber != null && <span style={{ opacity: 0.7 }}>#{game.teamA.seedNumber} </span>}{game.teamA?.name}</span>
@@ -38,7 +38,7 @@ export default function GameRow({ game, year, season, slug, showDate }: any) {
       <td><span className="vs">vs</span></td>
       <td>{displayScore(game, 'B')}</td>
       <td>
-        <Link href={gameUrl(game.teamB?.name)} onClick={(e) => e.stopPropagation()} style={{ display: 'inline-block', color: 'inherit' }}>
+        <Link href={gameUrl(game.teamB?.name)} onClick={(e) => e.stopPropagation()} className="game-team-link" style={{ display: 'inline-block', color: 'inherit' }}>
           <span>
             <FallbackImg src={getLogoUrl(game.teamB?.logo)} fallback="/assets/images/team-placeholder.svg" alt={game.teamB?.name} style={{ width: 22, height: 22, objectFit: 'contain', marginRight: 4, verticalAlign: 'middle' }} />
             <span>{game.teamB?.seedNumber != null && <span style={{ opacity: 0.7 }}>#{game.teamB.seedNumber} </span>}{game.teamB?.name}</span>

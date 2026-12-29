@@ -107,3 +107,10 @@ a {
   border-radius: 50%;
   animation: page-spin 0.8s linear infinite;
 }
+
+/* Game rows: show that a team name is its own link. */
+.game-team-link:hover > span > span,
+.game-team-link:focus-visible > span > span {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

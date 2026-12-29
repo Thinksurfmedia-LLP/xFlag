@@ -90,13 +90,13 @@ export default async function GameStatsPage({
           
           <ul className="team-heading-nav">
             <li className={teamName === game.teamA.name ? 'active' : ''}>
-              <Link href={`?team=${encodeURIComponent(game.teamA.name)}`}>
+              <Link href={`?team=${encodeURIComponent(game.teamA.name)}`} replace>
                 <FallbackImg src={getLogoUrl(game.teamA.logo)} fallback="/assets/images/team-placeholder.svg" alt={game.teamA.name} />
                 {game.teamA.name} ({displayScore(game, 'A')})
               </Link>
             </li>
             <li className={teamName === game.teamB.name ? 'active' : ''}>
-              <Link href={`?team=${encodeURIComponent(game.teamB.name)}`}>
+              <Link href={`?team=${encodeURIComponent(game.teamB.name)}`} replace>
                 <FallbackImg src={getLogoUrl(game.teamB.logo)} fallback="/assets/images/team-placeholder.svg" alt={game.teamB.name} />
                 {game.teamB.name} ({displayScore(game, 'B')})
               </Link>
